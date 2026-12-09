@@ -58,6 +58,58 @@ def store_for(scope: str, cwd: str | None) -> Path:
     return global_home()
 
 
+_HELD: dict[str, int] = {}
+
+
+class locked:
+    """Cross-process lock around a read-modify-write of `path` (re-entrant in-process).
+
+    Uses an O_EXCL lock file, works on Windows/Mac/Linux. A lock older than
+    `stale` seconds is treated as left over from a crash and taken over.
+    """
+
+    def __init__(self, path: Path, timeout: float = 5.0, stale: float = 30.0):
+        self.lock = Path(str(path) + ".lock")
+        self.timeout, self.stale = timeout, stale
+
+    def __enter__(self):
+        key = str(self.lock)
+        if _HELD.get(key):
+            _HELD[key] += 1
+            return self
+        self.lock.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.time() + self.timeout
+        while True:
+            try:
+                fd = os.open(key, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - self.lock.stat().st_mtime > self.stale:
+                        self.lock.unlink()
+                        continue
+                except FileNotFoundError:
+                    continue
+                if time.time() > deadline:
+                    raise TimeoutError(f"could not lock {self.lock.name} (another session busy?)")
+                time.sleep(0.02)
+        _HELD[key] = 1
+        return self
+
+    def __exit__(self, *exc):
+        key = str(self.lock)
+        _HELD[key] -= 1
+        if not _HELD[key]:
+            del _HELD[key]
+            try:
+                self.lock.unlink()
+            except FileNotFoundError:
+                pass
+        return False
+
+
 def append_jsonl(path: Path, record: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
@@ -97,7 +149,8 @@ def now() -> float:
 
 
 def stamp() -> str:
-    return time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + f"-{int(time.time_ns() % 1_000_000):06d}"
+    return (time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+            + f"-{int(time.time_ns() % 1_000_000):06d}-{os.getpid() % 100000:05d}")
 
 
 # ---------------------------------------------------------------- detection
@@ -244,13 +297,15 @@ def add_proposal(target: str, content: str, kind: str, scope: str, reason: str,
         raise ValueError(f"bad kind {kind}")
     if mode not in {"write", "append"}:
         raise ValueError(f"bad mode {mode}")
-    props = load_json(proposals_path(), [])
-    pid = hashlib.sha1(f"{target}{content}{now()}".encode()).hexdigest()[:8]
+    pid = hashlib.sha1(f"{target}{content}{time.time_ns()}{os.getpid()}{os.urandom(4).hex()}"
+                       .encode()).hexdigest()[:8]
     rec = {"id": pid, "target": str(Path(target).expanduser().resolve()), "content": content,
            "kind": kind, "scope": scope, "reason": reason, "mode": mode,
            "status": "pending", "created": now()}
-    props.append(rec)
-    save_json(proposals_path(), props)
+    with locked(proposals_path()):
+        props = load_json(proposals_path(), [])
+        props.append(rec)
+        save_json(proposals_path(), props)
     return rec
 
 
@@ -277,31 +332,33 @@ def proposal_diff(p: dict) -> str:
 
 
 def _set_status(pid: str, status: str, **extra) -> dict:
-    props = load_json(proposals_path(), [])
-    for p in props:
-        if p["id"] == pid:
-            p["status"] = status
-            p.update(extra)
-            save_json(proposals_path(), props)
-            return p
+    with locked(proposals_path()):
+        props = load_json(proposals_path(), [])
+        for p in props:
+            if p["id"] == pid:
+                p["status"] = status
+                p.update(extra)
+                save_json(proposals_path(), props)
+                return p
     raise KeyError(pid)
 
 
 def apply_proposal(pid: str) -> dict:
     """Snapshot target, write it, record in ledger. Only call after user said yes."""
-    p = next((x for x in list_proposals("pending") if x["id"] == pid), None)
-    if not p:
-        raise KeyError(f"no pending proposal {pid}")
-    snap = snapshot([p["target"]], label=f"apply {pid} ({p['kind']})")
-    target = Path(p["target"])
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(_new_text(p), encoding="utf-8")
-    append_jsonl(global_home() / "ledger.jsonl",
-                 {"ts": now(), "action": "apply", "id": pid, "target": p["target"],
-                  "kind": p["kind"], "snapshot": snap})
-    if p["kind"] == "skill":
-        register_skill(target)
-    return _set_status(pid, "applied", snapshot=snap, applied=now())
+    with locked(proposals_path()):
+        p = next((x for x in list_proposals("pending") if x["id"] == pid), None)
+        if not p:
+            raise KeyError(f"no pending proposal {pid}")
+        snap = snapshot([p["target"]], label=f"apply {pid} ({p['kind']})")
+        target = Path(p["target"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(_new_text(p), encoding="utf-8")
+        append_jsonl(global_home() / "ledger.jsonl",
+                     {"ts": now(), "action": "apply", "id": pid, "target": p["target"],
+                      "kind": p["kind"], "snapshot": snap})
+        if p["kind"] == "skill":
+            register_skill(target)
+        return _set_status(pid, "applied", snapshot=snap, applied=now())
 
 
 def reject_proposal(pid: str, why: str = "") -> dict:
@@ -391,23 +448,25 @@ def skills_registry() -> Path:
 
 
 def register_skill(path: Path) -> None:
-    reg = load_json(skills_registry(), {})
-    key = str(path.resolve())
-    reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
-                         "state": "active"})
-    save_json(skills_registry(), reg)
+    with locked(skills_registry()):
+        reg = load_json(skills_registry(), {})
+        key = str(path.resolve())
+        reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
+                             "state": "active"})
+        save_json(skills_registry(), reg)
 
 
 def record_skill_use(path: str, helped: bool | None = None) -> None:
-    reg = load_json(skills_registry(), {})
-    key = str(Path(path).resolve())
-    r = reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
-                             "state": "active"})
-    r["uses"] += 1
-    r["last_used"] = now()
-    if helped:
-        r["helped"] += 1
-    save_json(skills_registry(), reg)
+    with locked(skills_registry()):
+        reg = load_json(skills_registry(), {})
+        key = str(Path(path).resolve())
+        r = reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
+                                 "state": "active"})
+        r["uses"] += 1
+        r["last_used"] = now()
+        if helped:
+            r["helped"] += 1
+        save_json(skills_registry(), reg)
 
 
 def skill_scores(stale_days: int = 30) -> list[dict]:
@@ -428,11 +487,12 @@ def skill_scores(stale_days: int = 30) -> list[dict]:
 
 
 def set_skill_state(path: str, state: str) -> None:
-    reg = load_json(skills_registry(), {})
-    key = str(Path(path).resolve())
-    if key in reg:
-        reg[key]["state"] = state
-        save_json(skills_registry(), reg)
+    with locked(skills_registry()):
+        reg = load_json(skills_registry(), {})
+        key = str(Path(path).resolve())
+        if key in reg:
+            reg[key]["state"] = state
+            save_json(skills_registry(), reg)
 
 
 # ---------------------------------------------------------------- stats
