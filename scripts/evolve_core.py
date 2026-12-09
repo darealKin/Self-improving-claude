@@ -1191,7 +1191,7 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
                    for s in skill_scores()][:12],
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_n": len(crit),
-        "lessons": [{k: x[k] for k in ("id", "text", "cites")} for x in lesson_usage(cwd)][:30],
+        "lessons": [{k: x[k] for k in ("id", "text", "cites", "repeats")} for x in lesson_usage(cwd)][:30],
         "similar": len(similar_lessons(cwd)),
     }
 
@@ -1370,10 +1370,14 @@ def lesson_usage(cwd: str | None) -> list[dict]:
     cites: dict[str, list] = {}
     for r in read_jsonl(global_home() / "lesson-cites.jsonl"):
         cites.setdefault(r.get("id"), []).append(r.get("ts", 0))
+    reps: dict[str, int] = {}
+    for r in read_jsonl(global_home() / "lesson-repeats.jsonl"):
+        reps[r.get("id")] = reps.get(r.get("id"), 0) + 1
     out = []
     for les in lessons(cwd):
         ts = cites.get(les["id"], [])
-        out.append({**les, "cites": len(ts), "last_cited": max(ts) if ts else None})
+        out.append({**les, "cites": len(ts), "last_cited": max(ts) if ts else None,
+                    "repeats": reps.get(les["id"], 0)})
     return sorted(out, key=lambda x: -x["cites"])
 
 
@@ -1395,3 +1399,26 @@ def similar_lessons(cwd: str | None, threshold: float = 0.5) -> list[dict]:
                     out.append({"a": a["id"], "b": b["id"], "score": round(j, 2),
                                 "a_text": a["text"], "b_text": b["text"]})
     return sorted(out, key=lambda x: -x["score"])
+
+
+_STOPW = {"no", "nope", "wrong", "you", "i", "said", "told", "why", "did", "this", "that", "it", "again",
+          "please", "pls", "just", "should", "have", "are", "was", "but", "its", "it's", "what"}
+
+
+def match_lessons(text: str, cwd: str | None, min_shared: int = 2, min_cover: float = 0.5) -> list[str]:
+    """IDs of lessons a correction seems to be about (the lesson already existed: a repeat)."""
+    cw = _words(text) - _STOPW
+    out = []
+    for les in lessons(cwd):
+        lw = _words(les["text"]) - _STOPW
+        shared = cw & lw
+        if lw and len(shared) >= min_shared and len(shared) / len(lw) >= min_cover:
+            out.append(les["id"])
+    return out
+
+
+def log_repeats(text: str, cwd: str | None, session: str | None) -> list[str]:
+    ids = match_lessons(text, cwd)
+    for i in ids:
+        append_jsonl(global_home() / "lesson-repeats.jsonl", {"ts": now(), "id": i, "session": session})
+    return ids
