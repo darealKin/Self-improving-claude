@@ -1,10 +1,18 @@
 {
   "name": "evolve-gamedev",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Optional add-on for kin-evolve: Roblox (Luau, networking, DataStores, economy, UI, characters, physics, Studio) and game-dev discipline skills, bundled from awesome-gamedev-agent-skills (Apache-2.0), plus a router.",
-  "author": { "name": "darealKin", "url": "https://github.com/darealKin" },
+  "author": {
+    "name": "darealKin",
+    "url": "https://github.com/darealKin"
+  },
   "homepage": "https://github.com/darealKin/kin-evolve",
   "repository": "https://github.com/darealKin/kin-evolve",
   "license": "Apache-2.0",
-  "keywords": ["gamedev", "roblox", "luau", "skills"]
+  "keywords": [
+    "gamedev",
+    "roblox",
+    "luau",
+    "skills"
+  ]
 }

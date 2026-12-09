@@ -91,7 +91,7 @@ Hooks never block and always exit 0.
                              learnings.md, next.md, digests/
 <repo>/.claude/kin-evolve/   events.jsonl, state.json, learnings.md
 ```
-Everything stays on your machine. Add `.claude/kin-evolve/events.jsonl` to `.gitignore` if you don't want to commit logs.
+Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get their own `.gitignore` automatically so they are never committed; project `learnings.md` can be committed on purpose.
 
 ## Develop
 

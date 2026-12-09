@@ -134,3 +134,9 @@ def test_insights(iso):
     assert ins["correction_categories"]["negation"] == 1
     assert ins["domains"] == {"roblox": 3}
     json.dumps(ins)
+
+
+def test_logs_are_gitignored(iso):
+    core.log_event(str(iso["proj"]), "correction", text="secret-ish prompt")
+    gi = (iso["proj"] / ".claude/kin-evolve/.gitignore").read_text()
+    assert "events.jsonl" in gi and "state.json" in gi
