@@ -23,7 +23,7 @@ Optional game-dev pack (Roblox Luau, networking, DataStores, economy, UI, physic
 /plugin install evolve-gamedev@evolve
 ```
 
-Needs Python 3.8+ (`python3`, `python` or `py` all work, including on Windows).
+Needs Python 3.8+ (`python3`, `python` or `py` all work). On Windows, also Git for Windows (Claude Code runs hooks in Git Bash).
 
 ## How it works
 
@@ -75,7 +75,7 @@ Yes. Approved learnings live in files Claude Code loads every session: `learning
 | Event | Does |
 |---|---|
 | UserPromptSubmit | Regex correction detector, logs an event (no LLM) |
-| PostToolUse (Bash) / PostToolUseFailure | Logs failures and marks repeats |
+| PostToolUseFailure | Logs failed tool calls (Bash `Exit code N`, etc.) and marks repeats |
 | PreToolUse (Write/Edit) | Snapshots managed rule/skill/CLAUDE.md files before an edit |
 | Stop | One nudge when ≥3 events are waiting |
 | SessionStart | Injects your learnings + "what to improve next" (≤2 KB) |
@@ -116,7 +116,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 
 
 ```bash
-python3 -m pytest -q tests      # 57 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 58 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
