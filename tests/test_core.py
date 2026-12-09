@@ -156,3 +156,31 @@ def test_insights_lists_forgotten(iso):
     p = core.add_proposal(str(f), "- short answers\n", "preference", "project", "forget: use tabs")
     core.apply_proposal(p["id"])
     assert core.insights(str(iso["proj"]))["forgotten"] == ["use tabs"]
+
+
+def test_stale_write_proposal_refused(iso):
+    f = iso["proj"] / "rule.md"
+    f.write_text("- old\n")
+    p = core.add_proposal(str(f), "- new\n", "rule", "project", "r")
+    f.write_text("- old\n- my manual edit\n")  # user edits after proposal
+    assert core.is_stale(core.list_proposals()[0])
+    with pytest.raises(core.StaleProposal):
+        core.apply_proposal(p["id"])
+    assert "my manual edit" in f.read_text()  # untouched
+    core.apply_proposal(p["id"], force=True)  # explicit re-approval
+    assert f.read_text() == "- new\n"
+    core.undo()
+    assert "my manual edit" in f.read_text()  # and still recoverable
+
+
+def test_append_not_stale_and_new_file_ok(iso):
+    f = iso["proj"] / "learn.md"
+    f.write_text("- a\n")
+    p = core.add_proposal(str(f), "- b", "preference", "project", "r", mode="append")
+    f.write_text("- a\n- edited\n")
+    core.apply_proposal(p["id"])  # append keeps edits, so allowed
+    assert f.read_text() == "- a\n- edited\n- b\n"
+    g = iso["proj"] / "new.md"
+    p2 = core.add_proposal(str(g), "x", "rule", "project", "r")
+    core.apply_proposal(p2["id"])
+    assert g.exists()

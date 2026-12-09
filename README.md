@@ -116,7 +116,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 
 
 ```bash
-python3 -m pytest -q tests      # 62 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 65 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```

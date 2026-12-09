@@ -50,7 +50,9 @@ def main(argv=None) -> int:
     s.add_argument("--mode", default="write")
     s = sub.add_parser("proposals")
     s.add_argument("--all", action="store_true")
-    sub.add_parser("apply").add_argument("id")
+    s = sub.add_parser("apply")
+    s.add_argument("id")
+    s.add_argument("--force", action="store_true", help="apply even if the file changed since proposing")
     s = sub.add_parser("reject")
     s.add_argument("id")
     s.add_argument("--why", default="")
@@ -95,11 +97,14 @@ def main(argv=None) -> int:
             print(f"proposal {p['id']} -> {p['target']}")
         elif a.cmd == "proposals":
             for p in core.list_proposals(None if a.all else "pending"):
-                print(f"## [{p['id']}] {p['kind']} ({p['scope']}) {p['status']}\n"
+                warn = ("\n⚠ STALE: this file was edited after the proposal was made; the diff below "
+                        "is against the CURRENT file and applying overwrites those edits."
+                        if p["status"] == "pending" and core.is_stale(p) else "")
+                print(f"## [{p['id']}] {p['kind']} ({p['scope']}) {p['status']}{warn}\n"
                       f"target: {p['target']}\nwhy: {p['reason']}\n```diff\n"
                       f"{core.proposal_diff(p) if p['status'] == 'pending' else '(done)'}```\n")
         elif a.cmd == "apply":
-            p = core.apply_proposal(a.id)
+            p = core.apply_proposal(a.id, force=a.force)
             print(f"applied {p['id']} -> {p['target']} (undo: snapshot {p['snapshot']})")
         elif a.cmd == "reject":
             core.reject_proposal(a.id, a.why)
@@ -155,6 +160,9 @@ def main(argv=None) -> int:
                "global_rules": "~/.claude/rules/", "project_rules": f"{a.cwd}/.claude/rules/",
                "global_skills": "~/.claude/skills/", "project_skills": f"{a.cwd}/.claude/skills/",
                "domain_packs": "~/.claude/skills/<domain>-learned/SKILL.md"})
+    except core.StaleProposal as e:
+        print(f"stale: {e}", file=sys.stderr)
+        return 3
     except (KeyError, LookupError, ValueError, TimeoutError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

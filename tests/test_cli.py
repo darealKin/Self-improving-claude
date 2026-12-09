@@ -50,3 +50,15 @@ def test_doctor(iso):
 def test_version_in_sync():
     r = subprocess.run([sys.executable, str(CLI.parent / "bump.py"), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout
+
+
+def test_cli_stale_exit_code_and_warning(iso):
+    t = iso["proj"] / "s.md"
+    t.write_text("orig\n")
+    pid = cli("propose", "--target", str(t), "--kind", "rule", "--scope", "project",
+              "--reason", "x", stdin="new\n").stdout.split()[1]
+    t.write_text("orig\nedit\n")
+    assert "STALE" in cli("proposals").stdout
+    r = cli("apply", pid)
+    assert r.returncode == 3 and "stale" in r.stderr and "edit" in t.read_text()
+    assert cli("apply", pid, "--force").returncode == 0

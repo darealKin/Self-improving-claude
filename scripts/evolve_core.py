@@ -301,12 +301,29 @@ def add_proposal(target: str, content: str, kind: str, scope: str, reason: str,
                        .encode()).hexdigest()[:8]
     rec = {"id": pid, "target": str(Path(target).expanduser().resolve()), "content": content,
            "kind": kind, "scope": scope, "reason": reason, "mode": mode,
-           "status": "pending", "created": now()}
+           "status": "pending", "created": now(), "base_sha": _file_sha(Path(target).expanduser())}
     with locked(proposals_path()):
         props = load_json(proposals_path(), [])
         props.append(rec)
         save_json(proposals_path(), props)
     return rec
+
+
+def _file_sha(path: Path) -> str:
+    try:
+        return hashlib.sha1(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""  # file doesn't exist yet
+
+
+class StaleProposal(Exception):
+    """Target file changed after the proposal was made; a write would wipe those edits."""
+
+
+def is_stale(p: dict) -> bool:
+    """True if the target changed since proposing AND applying would overwrite it (write mode)."""
+    return (p.get("mode") == "write" and "base_sha" in p
+            and _file_sha(Path(p["target"])) != p["base_sha"])
 
 
 def list_proposals(status: str | None = "pending") -> list[dict]:
@@ -343,12 +360,19 @@ def _set_status(pid: str, status: str, **extra) -> dict:
     raise KeyError(pid)
 
 
-def apply_proposal(pid: str) -> dict:
-    """Snapshot target, write it, record in ledger. Only call after user said yes."""
+def apply_proposal(pid: str, force: bool = False) -> dict:
+    """Snapshot target, write it, record in ledger. Only call after user said yes.
+
+    Refuses (StaleProposal) when the target was edited after the proposal was made
+    and this write would wipe those edits, unless force=True (user re-approved the
+    diff against the CURRENT file)."""
     with locked(proposals_path()):
         p = next((x for x in list_proposals("pending") if x["id"] == pid), None)
         if not p:
             raise KeyError(f"no pending proposal {pid}")
+        if is_stale(p) and not force:
+            raise StaleProposal(f"{Path(p['target']).name} changed after proposal {pid} was made; "
+                                "applying would overwrite those edits. Re-check the diff, then use --force.")
         snap = snapshot([p["target"]], label=f"apply {pid} ({p['kind']})")
         target = Path(p["target"])
         target.parent.mkdir(parents=True, exist_ok=True)
