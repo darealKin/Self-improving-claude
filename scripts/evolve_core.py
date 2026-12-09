@@ -169,17 +169,19 @@ CORRECTION_PATTERNS = [
     ("questioning", 2, r"\b(why (did|would|is|are) (you|u)\b|you should have|u should have|what are (you|u) doing)"),
     ("questioning", 2, r"\bwhy (is|are) (the|my) .{0,30}\b(gone|missing|broken|deleted|reset)\b"),
     ("blame", 2, r"\b(you|u) (ignored|forgot|deleted|removed|broke|skipped|missed)\b"),
+    ("blame", 2, r"\bwithout asking\b"),
     ("prior_instruction", 2, r"\bdidn'?t i (tell|say|ask)\b|\bdidnt i (tell|say|ask)\b"),
     ("negation", 2, r"^\s*not (that|this) one\b|\b(that|this) is (incorrect|wrong|not right)\b"),
     ("not_working", 2, r"\bstill (lagging|crashing|failing|buggy|glitching|resetting)\b"),
-    ("explicit_fix", 2, r"\b(undo (that|it)|revert (that|it|this|the last|back|pls|please)|^\s*revert\b|fix (that|it)|roll ?back)\b"),
+    ("explicit_fix", 2, r"\b(undo (that|it)|revert (that|it|this|the last|back|pls|please)|^\s*revert\b|roll ?back)\b"),
+    ("explicit_fix", 1, r"\bfix (that|it)\b"),
     ("repetition", 2, r"\b(for the last time|how many times|still (not|doesn'?t|broken|wrong))\b"),
     ("repetition", 1, r"\bagain\b"),
     ("frustration", 1, r"\b(seriously|come on|bruh|wtf|ugh|smh)\b"),
     ("preference", 2, r"\b(from now on|don'?t ever|do not ever|stop using|never use|i prefer)\b"),
     ("preference", 1, r"\b(always|never)\b"),
     ("preference", 2, r"\bi want (you|u) to (always|never)\b"),
-    ("not_working", 2, r"\b(doesn'?t work|dont work|not working|broke|still broken|it errors?|error again)\b"),
+    ("not_working", 2, r"\b(doesn'?t work|dont work|not working|broke|broken|still broken|it errors?|error again)\b"),
 ]
 _COMPILED = [(c, w, re.compile(p, re.I)) for c, w, p in CORRECTION_PATTERNS]
 _CAPS = re.compile(r"\b[A-Z]{3,}\b")
@@ -234,6 +236,11 @@ def detect_friction(text: str) -> dict | None:
         text = (text or "")[:4000]
     if NOT_FRICTION.search(text):
         return None
+    # Quoted text is an example, not the user talking ("log moments like 'no that's wrong'").
+    text = re.sub(r"(['\"\u201c\u2018`]).{2,80}?(['\"\u201d\u2019`])", " ", text)
+    # Long messages are specs/tasks: a correction shows up at the start, not deep inside.
+    if len(text) > 200:
+        text = text[:80]
     score = 0
     cats: list[str] = []
     for cat, weight, rx in _COMPILED:
@@ -264,6 +271,9 @@ def fingerprint(text: str) -> str:
 
 
 # ---------------------------------------------------------------- events
+
+FRICTION_KINDS = ("correction", "interrupt", "tool_error", "repeated_error")
+INTERRUPT_MARK = "[Request interrupted by user"
 
 
 def events_path(cwd: str | None) -> Path:
@@ -678,6 +688,11 @@ def backfill(days: int = 30, cwd_filter: str | None = None) -> dict:
                 continue
             text = _user_text(rec)
             content = (rec.get("message") or {}).get("content")
+            if text.startswith(INTERRUPT_MARK):
+                log_event(cwd, "interrupt", session=rec.get("sessionId"), source="backfill")
+                added["interrupt"] = added.get("interrupt", 0) + 1
+                seen.add(key)
+                continue
             if text and not text.lstrip().startswith(("/", "<")):
                 core_hit = detect_friction(text)
                 if core_hit:
@@ -747,12 +762,13 @@ def insights(cwd: str | None, days: int = 14) -> dict:
     scores = skill_scores()
     return {
         "days": days,
-        "friction_total": sum(1 for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")),
+        "friction_total": sum(1 for e in ev if e["kind"] in FRICTION_KINDS),
         "domains": _count_domains(ev),
         "still_failing": still_failing,
         "correction_categories": dict(sorted(cats.items(), key=lambda x: -x[1])),
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_weakest": weakest,
+        "detector_on_your_messages": personal_accuracy(),
         "critic_lessons": [c["lesson"] for c in crit[-5:] if c.get("lesson")],
         "rejected_recently": rejected[-10:],
         "forgotten": forgotten[-30:],
@@ -1101,7 +1117,7 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
     """Everything the HTML dashboard shows. Pure data, no rendering."""
     t0 = now() - days * 86400
     ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t0]
-    friction = [e for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")]
+    friction = [e for e in ev if e["kind"] in FRICTION_KINDS]
     per_day: dict[str, int] = {}
     for i in range(days):
         per_day[time.strftime("%Y-%m-%d", time.localtime(now() - (days - 1 - i) * 86400))] = 0
@@ -1128,3 +1144,37 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_n": len(crit),
     }
+
+
+# ---------------------------------------------------------------- data flywheel: your own labels
+
+
+def personal_eval_path() -> Path:
+    return global_home() / "friction_personal.jsonl"
+
+
+def label_events(cwd: str | None, verdicts: dict[str, bool]) -> int:
+    """Store the learner's verdict on captured corrections as labeled examples.
+
+    verdicts: {str(event ts): True (real correction) | False (false alarm)}.
+    The text stays on this machine; it measures the detector on YOUR messages."""
+    by_ts = {str(e.get("ts")): e for e in read_jsonl(events_path(cwd)) if e.get("kind") == "correction"}
+    have = {r["text"] for r in read_jsonl(personal_eval_path())}
+    n = 0
+    for ts, ok in verdicts.items():
+        e = by_ts.get(str(ts))
+        if e and e.get("text") and e["text"] not in have:
+            append_jsonl(personal_eval_path(), {"text": e["text"], "friction": bool(ok), "ts": now()})
+            have.add(e["text"])
+            n += 1
+    return n
+
+
+def personal_accuracy() -> dict | None:
+    """Precision of the detector on messages it flagged (we only see flagged ones)."""
+    rows = read_jsonl(personal_eval_path())
+    if not rows:
+        return None
+    real = sum(1 for r in rows if r["friction"])
+    return {"labeled": len(rows), "real": real, "false_alarms": len(rows) - real,
+            "precision": round(real / len(rows), 3)}

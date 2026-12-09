@@ -184,3 +184,15 @@ def test_append_not_stale_and_new_file_ok(iso):
     p2 = core.add_proposal(str(g), "x", "rule", "project", "r")
     core.apply_proposal(p2["id"])
     assert g.exists()
+
+
+def test_label_flywheel(iso):
+    cwd = str(iso["proj"])
+    a = core.log_event(cwd, "correction", text="no thats wrong")
+    b = core.log_event(cwd, "correction", text="no worries lol")
+    assert core.personal_accuracy() is None
+    assert core.label_events(cwd, {str(a["ts"]): True, str(b["ts"]): False}) == 2
+    assert core.label_events(cwd, {str(a["ts"]): True}) == 0  # no duplicates
+    acc = core.personal_accuracy()
+    assert acc == {"labeled": 2, "real": 1, "false_alarms": 1, "precision": 0.5}
+    assert core.insights(cwd)["detector_on_your_messages"]["precision"] == 0.5

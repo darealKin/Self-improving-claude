@@ -98,3 +98,25 @@
 {"text": "bro this is sick", "friction": false}
 {"text": "for the menu, use a blur", "friction": false}
 {"text": "can you check my code", "friction": false}
+{"text": "when u finish the PR merge it", "friction": false, "source": "dogfood"}
+{"text": "the repo got renamed so yea, also make an environment", "friction": false, "source": "dogfood"}
+{"text": "theres a skill pack called awesome skills merge it with this too", "friction": false, "source": "dogfood"}
+{"text": "this is supposed to be public so focus on the plugin", "friction": false, "source": "dogfood"}
+{"text": "how do i get this plugin to you", "friction": false, "source": "dogfood"}
+{"text": "why is the folder called that?", "friction": false, "source": "dogfood"}
+{"text": "remove the name", "friction": false, "source": "dogfood"}
+{"text": "nah im gonna keep the current name", "friction": true, "source": "dogfood"}
+{"text": "or i make a new repo with all my settings", "friction": false, "source": "dogfood"}
+{"text": "and also put the roblox stuff there", "friction": false, "source": "dogfood"}
+{"text": "now any more, tell me the current features", "friction": false, "source": "dogfood"}
+{"text": "when a command fails can u make it send to us so we can fix it", "friction": false, "source": "dogfood"}
+{"text": "and if we update the plugin how do we tell users", "friction": false, "source": "dogfood"}
+{"text": "what can we improve next", "friction": false, "source": "dogfood"}
+{"text": "ye do 1-4 first", "friction": false, "source": "dogfood"}
+{"text": "why do we have 26 branches", "friction": false, "source": "dogfood"}
+{"text": "delete em", "friction": false, "source": "dogfood"}
+{"text": "also why is there luau in the repo", "friction": false, "source": "dogfood"}
+{"text": "continue development", "friction": false, "source": "dogfood"}
+{"text": "Task: build a plugin. Must have: capture hooks log friction like my corrections, 'no that's wrong' moments, failed commands. Rollback: snapshot before every change, undo restores. Nothing changes without approval. Rules: check every license, don't run install scripts blindly.", "friction": false, "source": "dogfood"}
+{"text": "no not like that, i said keep the old name", "friction": true, "source": "dogfood"}
+{"text": "u merged without asking again", "friction": true, "source": "dogfood"}

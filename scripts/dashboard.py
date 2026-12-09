@@ -117,7 +117,7 @@ def table(headers: list[str], rows: list[list], numeric: set[int] = frozenset())
     return f"<table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>"
 
 
-KIND_LABEL = {"correction": "Your corrections", "tool_error": "Failed commands", "repeated_error": "Repeated errors"}
+KIND_LABEL = {"correction": "Your corrections", "interrupt": "You interrupted Claude", "tool_error": "Failed commands", "repeated_error": "Repeated errors"}
 
 
 def render(d: dict) -> str:

@@ -117,3 +117,16 @@ def test_session_start_shows_next(iso):
     (iso["home"] / "next.md").write_text("## Next up\n1. wrap save calls")
     p, _ = run("session-start", {"cwd": str(iso["proj"])})
     assert "wrap save" in json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_interrupt_is_friction_not_error(iso):
+    run("tool-failure", {"tool_name": "Bash", "tool_input": {"command": "rojo serve"},
+                         "error": "Interrupted", "is_interrupt": True, "cwd": str(iso["proj"])})
+    assert [e["kind"] for e in ev(iso)] == ["interrupt"]
+
+
+def test_session_ends_do_not_trigger_nudge(iso):
+    for i in range(5):
+        run("session-end", {"cwd": str(iso["proj"]), "session_id": f"s{i}", "reason": "other"})
+    p, _ = run("stop", {"cwd": str(iso["proj"])})
+    assert p.stdout == ""  # 5 session_end records are not friction
