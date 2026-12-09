@@ -16,8 +16,8 @@ Focus (optional): $ARGUMENTS
 5. For each kept learning, queue a proposal (content via stdin heredoc):
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" propose --target <abs path> --kind <preference|rule|skill|claude_md> --scope <global|project> --reason "<evidence, e.g. corrected 3x in 2 sessions>" [--mode append] <<'EVOLVE'` … `EVOLVE`
    Routing (see the evolve skill for full rules):
-   - preference (how the user likes answers/work, any project) → `~/.claude/kin-evolve/learnings.md` (append)
-   - project fact/convention → `<project>/.claude/kin-evolve/learnings.md` or `<project>/.claude/rules/<topic>.md`
+   - preference (how the user likes answers/work, any project) → `~/.claude/self-evolve/learnings.md` (append)
+   - project fact/convention → `<project>/.claude/self-evolve/learnings.md` or `<project>/.claude/rules/<topic>.md`
    - repeatable procedure → `.claude/skills/<name>/SKILL.md` (project) or `~/.claude/skills/<name>/SKILL.md` (global)
    - domain-specific lessons (event `domain` set, e.g. roblox, unity, web, python) → append to `~/.claude/skills/<domain>-learned/SKILL.md` (create it from `${CLAUDE_PLUGIN_ROOT}/skills/evolve/learned-template.md`, replacing DOMAIN, if missing)
    - CLAUDE.md only for hard always-on rules, and only when seen 3+ times.

@@ -21,7 +21,7 @@ def run(event, payload, raw=None):
 
 
 def ev(iso):
-    return core.read_jsonl(iso["proj"] / ".claude/kin-evolve/events.jsonl")
+    return core.read_jsonl(iso["proj"] / ".claude/self-evolve/events.jsonl")
 
 
 def test_prompt_logs_correction(iso):
@@ -95,7 +95,7 @@ def test_garbage_never_crashes(iso, raw):
 
 
 def test_disable_env(iso, monkeypatch):
-    monkeypatch.setenv("KIN_EVOLVE_DISABLE", "1")
+    monkeypatch.setenv("SELF_EVOLVE_DISABLE", "1")
     run("prompt", {"prompt": "no wrong!!", "cwd": str(iso["proj"])})
     assert ev(iso) == []
 

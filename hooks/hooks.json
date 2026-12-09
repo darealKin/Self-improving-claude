@@ -1,5 +1,5 @@
 {
-  "description": "kin-evolve capture hooks (stdlib python, no network, always exit 0)",
+  "description": "self-evolve capture hooks (stdlib python, no network, always exit 0)",
   "hooks": {
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" session-start", "timeout": 5 }] }],
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" prompt", "timeout": 5 }] }],

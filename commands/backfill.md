@@ -1,5 +1,5 @@
 ---
-description: Import corrections and errors from your PAST Claude Code chats (before kin-evolve was installed) so old lessons carry over. Then run /evolve:learn.
+description: Import corrections and errors from your PAST Claude Code chats (before self-evolve was installed) so old lessons carry over. Then run /evolve:learn.
 argument-hint: "[days, default 30] [here]"
 allowed-tools: Bash
 ---

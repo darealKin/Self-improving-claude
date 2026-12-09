@@ -15,7 +15,7 @@ Dimensions (1-10 each):
 - **quality** – readable, consistent, no dead code, tests where needed
 - **efficiency** – no wasted steps/tokens, no over-engineering
 
-Also grade against the user's own rules: read CLAUDE.md, `.claude/rules/*.md`, `~/.claude/kin-evolve/learnings.md` and any `*-learned` skill for the task's domain. Breaking a learned rule = instructions ≤5.
+Also grade against the user's own rules: read CLAUDE.md, `.claude/rules/*.md`, `~/.claude/self-evolve/learnings.md` and any `*-learned` skill for the task's domain. Breaking a learned rule = instructions ≤5.
 
 Return ONLY JSON:
 {"scores":{"correctness":n,...},"overall":n,"issues":["..."],"lessons":["imperative, reusable next-time rule"],"reusable_lesson":true|false}

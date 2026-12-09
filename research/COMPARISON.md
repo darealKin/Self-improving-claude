@@ -1,4 +1,4 @@
-# kin-evolve — Research Comparison
+# self-evolve — Research Comparison
 
 Studied 2026-12-09. All repos shallow-cloned to `research/<name>/` (gitignored, not committed).
 **No scripts, hooks or install scripts from these repos were executed** — read-only review.
@@ -74,7 +74,7 @@ Other GitHub search hits (TricorderKit, math-rsi, project-factory…) were off-t
 
 ## Hook-surface summary
 
-| Event | Who uses it | kin-evolve plan |
+| Event | Who uses it | self-evolve plan |
 |---|---|---|
 | SessionStart | smart, C0ntr, UniM0cha | Inject top learnings summary (tiny) + nudge if pending proposals |
 | UserPromptSubmit | coach, smart, alirez | **Correction detector** (regex, < 50 ms) |
@@ -86,6 +86,6 @@ Other GitHub search hits (TricorderKit, math-rsi, project-factory…) were off-t
 ## Biggest takeaways
 1. **Hybrid capture:** cheap regex hooks only *record candidates*; the LLM judges in `/evolve:learn` (coach's own retirement note proves pure regex is too noisy).
 2. **Hooks must be dependency-light:** pure Python 3 stdlib (or bash), no daemons, no network. Target < 100 ms.
-3. **Data lives outside the plugin dir** (`~/.claude/kin-evolve/` and `<project>/.claude/kin-evolve/`) so updates don't wipe it.
+3. **Data lives outside the plugin dir** (`~/.claude/self-evolve/` and `<project>/.claude/self-evolve/`) so updates don't wipe it.
 4. **Approval + snapshot are one pipeline:** propose → diff → yes/no → snapshot → apply → ledger.
 5. Nobody is domain-aware — Roblox/Luau skill pack is our differentiator.

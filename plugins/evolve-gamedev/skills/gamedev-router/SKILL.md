@@ -20,4 +20,4 @@ description: Picks the right bundled game-dev skill for a task (Roblox Luau, Rem
 | Lag, memory, mobile performance | `gamedev-performance-optimization` |
 
 ## Personal lessons win
-If kin-evolve has learned lessons for this domain, read `~/.claude/skills/<domain>-learned/SKILL.md` (e.g. `roblox-learned`) and any `~/.claude/rules/*.md` first. **The user's own rules and learned lessons override these bundled skills** when they conflict.
+If self-evolve has learned lessons for this domain, read `~/.claude/skills/<domain>-learned/SKILL.md` (e.g. `roblox-learned`) and any `~/.claude/rules/*.md` first. **The user's own rules and learned lessons override these bundled skills** when they conflict.

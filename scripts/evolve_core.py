@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""kin-evolve core: storage, friction detection, proposals, snapshots.
+"""self-evolve core: storage, friction detection, proposals, snapshots.
 
 Pure Python 3 stdlib so hooks start fast and need no install.
 
@@ -18,15 +18,26 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
 
 
+def _migrate(new: Path) -> Path:
+    """One-time move from the pre-2.1 folder name (kin-evolve)."""
+    old = new.parent / "kin-evolve"
+    if not new.exists() and old.is_dir():
+        try:
+            old.rename(new)
+        except OSError:
+            return old
+    return new
+
+
 def global_home() -> Path:
-    env = os.environ.get("KIN_EVOLVE_HOME")
-    return Path(env) if env else Path.home() / ".claude" / "kin-evolve"
+    env = os.environ.get("SELF_EVOLVE_HOME")
+    return Path(env) if env else _migrate(Path.home() / ".claude" / "self-evolve")
 
 
 def project_home(cwd: str | None) -> Path | None:
@@ -36,7 +47,7 @@ def project_home(cwd: str | None) -> Path | None:
     p = Path(cwd).resolve()
     if p == Path.home().resolve() or p == Path("/"):
         return None
-    return p / ".claude" / "kin-evolve"
+    return _migrate(p / ".claude" / "self-evolve")
 
 
 def store_for(scope: str, cwd: str | None) -> Path:
@@ -111,7 +122,7 @@ _CAPS_OK = {"API", "URL", "JSON", "HTTP", "HTTPS", "UI", "CSS", "HTML", "SQL", "
             "MCP", "GUI", "NPC", "ID", "IDS", "OK", "LUA", "LUAU", "UTF", "XML", "OBJ", "TODO"}
 
 # Domain tags: learnings tagged with a domain are routed to
-# ~/.claude/skills/<domain>-learned/SKILL.md. Extend via KIN_EVOLVE_DOMAINS
+# ~/.claude/skills/<domain>-learned/SKILL.md. Extend via SELF_EVOLVE_DOMAINS
 # (JSON {"name": "regex"}) without touching code.
 DOMAINS = {
     "roblox": r"\b(roblox|luau|rbxm?x?|datastore(service)?|remote ?(event|function)|screengui|"
@@ -131,7 +142,7 @@ DOMAINS = {
 
 def _domain_res() -> list:
     d = dict(DOMAINS)
-    extra = os.environ.get("KIN_EVOLVE_DOMAINS")
+    extra = os.environ.get("SELF_EVOLVE_DOMAINS")
     if extra:
         try:
             d.update(json.loads(extra))
@@ -191,7 +202,7 @@ def events_path(cwd: str | None) -> Path:
     return store_for("project", cwd) / "events.jsonl"
 
 
-LOG_GITIGNORE = "# kin-evolve: raw logs stay local (may contain prompt text)\nevents.jsonl\nstate.json\n"
+LOG_GITIGNORE = "# self-evolve: raw logs stay local (may contain prompt text)\nevents.jsonl\nstate.json\n"
 
 
 def log_event(cwd: str | None, kind: str, **data) -> dict:
@@ -468,7 +479,7 @@ def stats(cwd: str | None, days: int = 7) -> dict:
 
 
 def transcripts_root() -> Path:
-    env = os.environ.get("KIN_EVOLVE_TRANSCRIPTS")
+    env = os.environ.get("SELF_EVOLVE_TRANSCRIPTS")
     return Path(env) if env else Path.home() / ".claude" / "projects"
 
 

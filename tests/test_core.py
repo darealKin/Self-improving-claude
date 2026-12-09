@@ -32,11 +32,11 @@ def test_domain_tag(monkeypatch):
 
 
 def test_custom_domain(monkeypatch):
-    monkeypatch.setenv("KIN_EVOLVE_DOMAINS", json.dumps({"blender": r"\bbpy\b"}))
+    monkeypatch.setenv("SELF_EVOLVE_DOMAINS", json.dumps({"blender": r"\bbpy\b"}))
     import importlib
     m = importlib.reload(core)
     assert m.detect_domain("bpy export broke") == "blender"
-    monkeypatch.delenv("KIN_EVOLVE_DOMAINS")
+    monkeypatch.delenv("SELF_EVOLVE_DOMAINS")
     importlib.reload(core)
 
 
@@ -51,7 +51,7 @@ def test_events_and_mark_learned(iso):
     cwd = str(iso["proj"])
     core.log_event(cwd, "correction", text="x")
     assert len(core.pending_events(cwd)) == 1
-    assert (iso["proj"] / ".claude/kin-evolve/events.jsonl").exists()
+    assert (iso["proj"] / ".claude/self-evolve/events.jsonl").exists()
     core.mark_learned(cwd)
     assert core.pending_events(cwd) == []
 
@@ -138,5 +138,13 @@ def test_insights(iso):
 
 def test_logs_are_gitignored(iso):
     core.log_event(str(iso["proj"]), "correction", text="secret-ish prompt")
-    gi = (iso["proj"] / ".claude/kin-evolve/.gitignore").read_text()
+    gi = (iso["proj"] / ".claude/self-evolve/.gitignore").read_text()
     assert "events.jsonl" in gi and "state.json" in gi
+
+
+def test_migrates_old_folder(iso):
+    old = iso["proj"] / ".claude/kin-evolve"
+    old.mkdir(parents=True)
+    (old / "learnings.md").write_text("- keep me")
+    new = core.project_home(str(iso["proj"]))
+    assert new.name == "self-evolve" and (new / "learnings.md").read_text() == "- keep me"

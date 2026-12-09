@@ -1,8 +1,8 @@
-# kin-evolve 🧬
+# self-evolve 🧬
 
 **Make Claude Code improve itself, with you in control.**
 
-kin-evolve watches for the moments Claude gets it wrong (your corrections, failed commands, the same error twice), turns them into preferences, rules and skills, and **only applies what you approve**. Every change is snapshotted and undoable. It also grades its own work and thinks about what to improve next.
+self-evolve watches for the moments Claude gets it wrong (your corrections, failed commands, the same error twice), turns them into preferences, rules and skills, and **only applies what you approve**. Every change is snapshotted and undoable. It also grades its own work and thinks about what to improve next.
 
 Pure Python 3 stdlib, no services, no network, no API keys. Hooks take about 35 ms.
 
@@ -11,14 +11,14 @@ Pure Python 3 stdlib, no services, no network, no API keys. Hooks take about 35 
 ## Install
 
 ```text
-/plugin marketplace add darealKin/kin-evolve
-/plugin install evolve@kin-evolve
+/plugin marketplace add darealKin/self-evolve
+/plugin install evolve@self-evolve
 /evolve:onboard            # make it about you (imports your CLAUDE.md, past chats, asks ≤5 questions)
 ```
 
 Optional game-dev pack (Roblox Luau, networking, DataStores, economy, UI, physics, Studio + game feel, UI/UX, level design, performance):
 ```text
-/plugin install evolve-gamedev@kin-evolve
+/plugin install evolve-gamedev@self-evolve
 ```
 
 Needs `python3` (3.8+) on PATH.
@@ -41,7 +41,7 @@ Needs `python3` (3.8+) on PATH.
 | **Rollback** | Every apply is snapshotted first. `/evolve:undo` restores, and the undo itself can be undone. Direct edits to rules, skills or CLAUDE.md are auto-snapshotted too. |
 | **Curate** | `/evolve:review` merges duplicates, archives stale items and scores skills by how often they actually helped. |
 | **Self-critic** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, instructions, safety, quality and efficiency, then logs lessons. |
-| **Self-reflection** | `/evolve:next` covers what keeps breaking even after a fix, your weakest critic score, rejected ideas, unused skills, and what to improve in your project and in kin-evolve itself. |
+| **Self-reflection** | `/evolve:next` covers what keeps breaking even after a fix, your weakest critic score, rejected ideas, unused skills, and what to improve in your project and in self-evolve itself. |
 | **Personal** | `/evolve:onboard` builds your `me` skill and preferences. Domain lessons go into `~/.claude/skills/<domain>-learned/`. |
 | **Scoped** | Global (`~/.claude/`) and per-project (`<repo>/.claude/`) learnings are kept separate. |
 
@@ -79,17 +79,17 @@ Hooks never block and always exit 0.
 
 | Env var | Effect |
 |---|---|
-| `KIN_EVOLVE_DISABLE=1` | Turn capture off |
-| `KIN_EVOLVE_DEBUG=1` | Print hook errors |
-| `KIN_EVOLVE_DOMAINS='{"blender":"\\bbpy\\b"}'` | Add your own domain tags |
-| `KIN_EVOLVE_HOME` | Move the global store |
+| `SELF_EVOLVE_DISABLE=1` | Turn capture off |
+| `SELF_EVOLVE_DEBUG=1` | Print hook errors |
+| `SELF_EVOLVE_DOMAINS='{"blender":"\\bbpy\\b"}'` | Add your own domain tags |
+| `SELF_EVOLVE_HOME` | Move the global store |
 
 ## Data
 
 ```
-~/.claude/kin-evolve/        proposals.json, ledger.jsonl, snapshots/, skills.json, critic.jsonl,
+~/.claude/self-evolve/        proposals.json, ledger.jsonl, snapshots/, skills.json, critic.jsonl,
                              learnings.md, next.md, digests/
-<repo>/.claude/kin-evolve/   events.jsonl, state.json, learnings.md
+<repo>/.claude/self-evolve/   events.jsonl, state.json, learnings.md
 ```
 Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get their own `.gitignore` automatically so they are never committed; project `learnings.md` can be committed on purpose.
 
