@@ -67,6 +67,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" hook.py skill-used",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

@@ -61,6 +61,21 @@ def on_tool_failure(d: dict) -> None:
                    count=seen + 1, domain=core.detect_domain(f"{cmd} {err}"))
 
 
+def on_skill_used(d: dict) -> None:
+    """PostToolUse on Skill/Read: count which learned skills Claude actually loads."""
+    tin = d.get("tool_input") or {}
+    skill = None
+    if d.get("tool_name") == "Skill":
+        name = tin.get("skill") or tin.get("command") or tin.get("name") or ""
+        skill = core.find_skill(str(name), d.get("cwd"))
+    elif d.get("tool_name") == "Read":
+        fp = str(tin.get("file_path") or "")
+        if fp.replace("\\", "/").endswith("/SKILL.md") and "/.claude/skills/" in fp.replace("\\", "/"):
+            skill = Path(fp) if Path(fp).is_file() else None
+    if skill:
+        core.log_skill_use(skill, d.get("session_id"), d.get("tool_name"))
+
+
 def on_pre_tool(d: dict) -> None:
     """Snapshot managed files before Claude edits them outside /evolve:approve."""
     tin = d.get("tool_input") or {}
@@ -143,6 +158,7 @@ HANDLERS = {
     "prompt": on_prompt,
     "post-tool": on_tool_failure,
     "tool-failure": on_tool_failure,
+    "skill-used": on_skill_used,
     "pre-tool": on_pre_tool,
     "stop": on_stop,
     "session-end": on_session_end,
