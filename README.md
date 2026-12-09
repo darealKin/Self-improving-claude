@@ -67,7 +67,7 @@ Needs Python 3.8+ (`python3`, `python` or `py` all work). On Windows, also Git f
 | `/evolve:export [project] [name]` | Zip your learned skills/rules/learnings to share with your team (refuses if it finds secrets) |
 | `/evolve:import <zip> [global]` | Import a teammate's pack, every file becomes a proposal you approve (`.md` only, path-safe) |
 | `/evolve:team setup\|sync` | Team mode: share **project** learnings through a shared git repo/folder; teammates' stuff comes in as proposals you approve. Personal globals never leave your PC |
-| `/evolve:auto on\|off` | Auto mode: Claude runs learn/critic/review/next by itself when it judges it useful. Applying learnings still needs your OK |
+| `/evolve:auto on\|off` | Auto mode: Claude runs learn/critic/review/next by itself when it judges it useful. Your own learnings get auto-approved (undoable); imported/team ones still wait for you |
 | `evolve.py lessons` | Each lesson has an ID (G1 global, P1 project). Claude cites the ones it uses, so you see which lessons work and which are dead weight |
 | `/evolve:report` | Send the plugin's own errors to the creator as a GitHub issue (preview first, opt-in) |
 | `/evolve:update` | Check for a new version, see what's new, how to update |
