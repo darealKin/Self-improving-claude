@@ -1,0 +1,15 @@
+name: Plugin error report
+description: Crash or error inside the self-evolve plugin (usually filed by /evolve:report)
+labels: [auto-report]
+body:
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Paste the output of /evolve:report (no personal data).
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What were you doing? (optional)

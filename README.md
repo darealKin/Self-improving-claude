@@ -61,6 +61,7 @@ Needs `python3` (3.8+) on PATH.
 | `/evolve:stats [days]` | Counts, domains, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
+| `/evolve:report` | Send the plugin's own errors to the creator as a GitHub issue (preview first, opt-in) |
 | `/evolve:doctor` | Health check: python, data folders, hooks, capture working |
 
 ## Does memory carry between chats?
@@ -86,6 +87,9 @@ Hooks never block and always exit 0.
 | `SELF_EVOLVE_DOMAINS='{"blender":"\\bbpy\\b"}'` | Add your own domain tags |
 | `SELF_EVOLVE_HOME` | Move the global store |
 
+## Error reports to the creator
+If the plugin itself crashes, the error is saved locally (`~/.claude/self-evolve/plugin-errors.jsonl`) and the next session suggests `/evolve:report`. That shows you exactly what would be sent: error type, plugin file:line, version, OS and Python. Home paths, emails and long tokens are scrubbed. Nothing is sent until you say yes. It goes to this repo's Issues with the `auto-report` label. Failed commands in **your own** projects are never sent; they only feed `/evolve:learn`.
+
 ## Data
 
 ```
@@ -98,7 +102,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 ## Develop
 
 ```bash
-python3 -m pytest -q tests      # 44 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 46 tests, incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```

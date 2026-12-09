@@ -2,6 +2,10 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.3.0] - 2026-12-09
+### Added
+- Plugin error reporting: hook and CLI crashes are logged locally (scrubbed, plugin stack frames only), the next session suggests `/evolve:report`, which previews a grouped GitHub issue and files it on the creator's repo only after the user says yes (`gh` or a prefilled link). Issue template + `auto-report` label.
+
 ## [2.2.0] - 2026-12-09
 ### Added
 - `/evolve:doctor` + `evolve.py doctor`: health checks (python, writable stores, hooks.json, data files, capture status).
