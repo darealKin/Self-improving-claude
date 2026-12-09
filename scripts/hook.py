@@ -119,9 +119,18 @@ def _last_assistant_text(d: dict) -> str:
     return "\n".join(out)
 
 
+def _applied_msg(applied: list) -> str:
+    names = ", ".join(os.path.basename(a["target"]) for a in applied[:4])
+    return f"self-evolve auto: applied {len(applied)} learning(s) ({names}). /evolve:undo reverts."
+
+
 def on_stop(d: dict) -> None:
     core.log_citations(_last_assistant_text(d), d.get("session_id"))
+    auto = core.get_settings().get("auto")
+    applied = core.auto_apply()["applied"] if auto else []
     if d.get("stop_hook_active"):
+        if applied:
+            _out({"systemMessage": _applied_msg(applied)})
         return
     n, props = _pending_count(d.get("cwd"))
     state_p = core.store_for("project", d.get("cwd")) / "state.json"
@@ -130,14 +139,17 @@ def on_stop(d: dict) -> None:
     if n >= 3 and state.get("nudged_at", 0) < n:
         state["nudged_at"] = n
         core.save_json(state_p, state)
-        if core.get_settings().get("auto"):
+        if auto:
             # auto mode: let Claude carry on and learn itself (stop_hook_active prevents loops)
             _out({"decision": "block", "reason": f"self-evolve auto: {n} friction events captured. "
-                  "Run /evolve:learn now (it only queues proposals, don't apply them), "
+                  "Run /evolve:learn now (your learnings get applied automatically), "
                   "tell the user in one line, then stop."})
             return
         _out({"systemMessage": f"self-evolve: {n} friction events captured"
               f"{f', {props} proposals waiting' if props else ''}. Run /evolve:learn when ready."})
+        return
+    if applied:
+        _out({"systemMessage": _applied_msg(applied)})
 
 
 def on_session_end(d: dict) -> None:
