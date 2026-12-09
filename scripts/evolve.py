@@ -21,6 +21,7 @@
   evolve.py update [--check] [--dismiss] show/check plugin updates
   evolve.py export [--dest D] [--name N] [--project-only]   learned stuff -> zip pack
   evolve.py import ZIP [--scope project|global]           pack -> proposals
+  evolve.py label TS=true|false ...     record whether a captured correction was real (flywheel)
   evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
@@ -90,6 +91,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("import")
     s.add_argument("zip")
     s.add_argument("--scope", choices=["project", "global"], default="project")
+    s.add_argument("--cwd", default=os.getcwd())
+    s = sub.add_parser("label")
+    s.add_argument("pairs", nargs="+", help="EVENT_TS=true|false")
     s.add_argument("--cwd", default=os.getcwd())
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
@@ -167,6 +171,14 @@ def main(argv=None) -> int:
             j(core.export_pack(a.dest, a.cwd, a.name, include_global=not a.project_only))
         elif a.cmd == "import":
             j(core.import_pack(a.zip, a.cwd, a.scope))
+        elif a.cmd == "label":
+            v = {}
+            for pair in a.pairs:
+                ts, _, val = pair.partition("=")
+                if val.lower() not in ("true", "false"):
+                    raise ValueError(f"bad label {pair!r}, use TS=true or TS=false")
+                v[ts] = val.lower() == "true"
+            print(f"labeled {core.label_events(a.cwd, v)} new; accuracy: {core.personal_accuracy()}")
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":

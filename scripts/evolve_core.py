@@ -768,6 +768,7 @@ def insights(cwd: str | None, days: int = 14) -> dict:
         "correction_categories": dict(sorted(cats.items(), key=lambda x: -x[1])),
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_weakest": weakest,
+        "detector_on_your_messages": personal_accuracy(),
         "critic_lessons": [c["lesson"] for c in crit[-5:] if c.get("lesson")],
         "rejected_recently": rejected[-10:],
         "forgotten": forgotten[-30:],
@@ -1143,3 +1144,37 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_n": len(crit),
     }
+
+
+# ---------------------------------------------------------------- data flywheel: your own labels
+
+
+def personal_eval_path() -> Path:
+    return global_home() / "friction_personal.jsonl"
+
+
+def label_events(cwd: str | None, verdicts: dict[str, bool]) -> int:
+    """Store the learner's verdict on captured corrections as labeled examples.
+
+    verdicts: {str(event ts): True (real correction) | False (false alarm)}.
+    The text stays on this machine; it measures the detector on YOUR messages."""
+    by_ts = {str(e.get("ts")): e for e in read_jsonl(events_path(cwd)) if e.get("kind") == "correction"}
+    have = {r["text"] for r in read_jsonl(personal_eval_path())}
+    n = 0
+    for ts, ok in verdicts.items():
+        e = by_ts.get(str(ts))
+        if e and e.get("text") and e["text"] not in have:
+            append_jsonl(personal_eval_path(), {"text": e["text"], "friction": bool(ok), "ts": now()})
+            have.add(e["text"])
+            n += 1
+    return n
+
+
+def personal_accuracy() -> dict | None:
+    """Precision of the detector on messages it flagged (we only see flagged ones)."""
+    rows = read_jsonl(personal_eval_path())
+    if not rows:
+        return None
+    real = sum(1 for r in rows if r["friction"])
+    return {"labeled": len(rows), "real": real, "false_alarms": len(rows) - real,
+            "precision": round(real / len(rows), 3)}
