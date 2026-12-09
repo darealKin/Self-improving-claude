@@ -1,9 +1,9 @@
 ---
 name: evolve
-description: How kin-evolve stores and promotes learnings (preferences, .claude/rules, skills, CLAUDE.md), the approval rule, and when to record skill usage. Use when running any /evolve command, when the user corrects you and says "remember this", or when deciding where a lesson belongs.
+description: How self-evolve stores and promotes learnings (preferences, .claude/rules, skills, CLAUDE.md), the approval rule, and when to record skill usage. Use when running any /evolve command, when the user corrects you and says "remember this", or when deciding where a lesson belongs.
 ---
 
-# kin-evolve operating rules
+# self-evolve operating rules
 
 ## The one hard rule
 Never write to CLAUDE.md, `.claude/rules/`, any `SKILL.md`, or `learnings.md` directly to "learn" something.
@@ -50,4 +50,4 @@ When you used a learned skill and it clearly helped: `python3 "${CLAUDE_PLUGIN_R
 If it was loaded but irrelevant/wrong: `skill-use <path>` (no --helped).
 
 ## Turning capture off
-`KIN_EVOLVE_DISABLE=1` disables all hooks. Data: `~/.claude/kin-evolve/` and `<project>/.claude/kin-evolve/` (add the latter to .gitignore if you don't want it committed).
+`SELF_EVOLVE_DISABLE=1` disables all hooks. Data: `~/.claude/self-evolve/` and `<project>/.claude/self-evolve/` (add the latter to .gitignore if you don't want it committed).

@@ -14,6 +14,6 @@ def iso(tmp_path, monkeypatch):
     home = tmp_path / "ghome"
     proj = tmp_path / "proj"
     proj.mkdir()
-    monkeypatch.setenv("KIN_EVOLVE_HOME", str(home))
-    monkeypatch.delenv("KIN_EVOLVE_DISABLE", raising=False)
+    monkeypatch.setenv("SELF_EVOLVE_HOME", str(home))
+    monkeypatch.delenv("SELF_EVOLVE_DISABLE", raising=False)
     return {"home": home, "proj": proj}

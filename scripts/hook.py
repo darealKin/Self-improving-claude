@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""kin-evolve hook entry. Usage: hook.py <event>  (reads hook JSON on stdin).
+"""self-evolve hook entry. Usage: hook.py <event>  (reads hook JSON on stdin).
 
 Rules: never block the session, never crash (exit 0 always), no network,
-no LLM calls. Target < 100 ms. Set KIN_EVOLVE_DEBUG=1 to see errors on stderr.
+no LLM calls. Target < 100 ms. Set SELF_EVOLVE_DEBUG=1 to see errors on stderr.
 """
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def on_stop(d: dict) -> None:
     if n >= 3 and state.get("nudged_at", 0) < n:
         state["nudged_at"] = n
         core.save_json(state_p, state)
-        _out({"systemMessage": f"kin-evolve: {n} friction events captured"
+        _out({"systemMessage": f"self-evolve: {n} friction events captured"
               f"{f', {props} proposals waiting' if props else ''}. Run /evolve:learn when ready."})
 
 
@@ -110,12 +110,12 @@ def on_session_start(d: dict) -> None:
     if nxt.exists():
         top = nxt.read_text(encoding="utf-8")[:600].strip()
         if top:
-            lines.append(f"[kin-evolve: what to improve next]\n{top}")
+            lines.append(f"[self-evolve: what to improve next]\n{top}")
     n, props = _pending_count(cwd)
     if props:
-        lines.append(f"kin-evolve: {props} learning proposals await approval (/evolve:approve).")
+        lines.append(f"self-evolve: {props} learning proposals await approval (/evolve:approve).")
     elif n >= 5:
-        lines.append(f"kin-evolve: {n} unprocessed friction events (/evolve:learn).")
+        lines.append(f"self-evolve: {n} unprocessed friction events (/evolve:learn).")
     if lines:
         _out({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                      "additionalContext": "\n\n".join(lines)}})
@@ -133,7 +133,7 @@ HANDLERS = {
 
 
 def main() -> int:
-    if os.environ.get("KIN_EVOLVE_DISABLE"):
+    if os.environ.get("SELF_EVOLVE_DISABLE"):
         return 0
     event = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
@@ -141,8 +141,8 @@ def main() -> int:
         data = json.loads(raw) if raw.strip() else {}
         HANDLERS[event](data)
     except Exception as e:  # never break the session
-        if os.environ.get("KIN_EVOLVE_DEBUG"):
-            print(f"kin-evolve hook {event} error: {e!r}", file=sys.stderr)
+        if os.environ.get("SELF_EVOLVE_DEBUG"):
+            print(f"self-evolve hook {event} error: {e!r}", file=sys.stderr)
     return 0
 
 

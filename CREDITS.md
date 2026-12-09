@@ -1,7 +1,7 @@
 # Credits
 
-kin-evolve was built after studying these projects (see `research/COMPARISON.md`).
-All **code** was written fresh for kin-evolve. The only copied files are the bundled skills listed in *Bundled third-party content* below.
+self-evolve was built after studying these projects (see `research/COMPARISON.md`).
+All **code** was written fresh for self-evolve. The only copied files are the bundled skills listed in *Bundled third-party content* below.
 
 | Project | License | What we took (ideas / design) |
 |---|---|---|
@@ -16,7 +16,7 @@ All **code** was written fresh for kin-evolve. The only copied files are the bun
 
 ## Bundled third-party content
 
-| Project | License | Copied into kin-evolve |
+| Project | License | Copied into self-evolve |
 |---|---|---|
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) by Abhishek Barali and contributors (via fork darealKin/awesome-gamedev-agent-skills @ 523eb36) | Apache-2.0 | `plugins/evolve-gamedev/skills/roblox-{luau,networking,datastores,simulator-economy,ui,characters,physics,studio-workflow}/` and `plugins/evolve-gamedev/skills/gamedev-{game-feel,game-ui-ux,level-design,performance-optimization}/` |
 

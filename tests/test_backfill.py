@@ -18,7 +18,7 @@ def test_backfill_imports_once(iso, tmp_path, monkeypatch):
         {"type": "assistant", "sessionId": "s", "uuid": "4", "message": {"content": "no wrong!!"}},
     ]
     (root / "a.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\nnot json\n")
-    monkeypatch.setenv("KIN_EVOLVE_TRANSCRIPTS", str(tmp_path / "projects"))
+    monkeypatch.setenv("SELF_EVOLVE_TRANSCRIPTS", str(tmp_path / "projects"))
     r = core.backfill()
     assert r == {"correction": 1, "tool_error": 1, "files": 1}
     assert core.backfill()["correction"] == 0  # idempotent

@@ -2,4 +2,4 @@
 research/*/
 __pycache__/
 .pytest_cache/
-.claude/kin-evolve/
+.claude/self-evolve/

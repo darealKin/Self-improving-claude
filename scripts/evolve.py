@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""kin-evolve CLI used by the /evolve:* commands.
+"""self-evolve CLI used by the /evolve:* commands.
 
   evolve.py pending [--cwd D]            friction events since last learn (JSON)
   evolve.py mark-learned [--cwd D]

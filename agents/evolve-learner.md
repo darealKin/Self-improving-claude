@@ -1,6 +1,6 @@
 ---
 name: evolve-learner
-description: Turns kin-evolve friction events (user corrections, failed/repeated commands) into concrete candidate learnings. Use from /evolve:learn.
+description: Turns self-evolve friction events (user corrections, failed/repeated commands) into concrete candidate learnings. Use from /evolve:learn.
 tools: Read, Grep, Glob
 model: sonnet
 ---

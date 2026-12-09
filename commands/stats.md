@@ -1,5 +1,5 @@
 ---
-description: Show what kin-evolve captured and learned (events, proposals, skills, critic scores).
+description: Show what self-evolve captured and learned (events, proposals, skills, critic scores).
 argument-hint: "[days, default 7]"
 allowed-tools: Bash
 ---

@@ -1,13 +1,13 @@
 {
   "name": "evolve",
-  "version": "2.0.1",
-  "description": "kin-evolve: Claude improves itself. Learns from your sessions (corrections, failed commands, repeated errors), proposes preferences, rules and skills you approve, with snapshots + undo, a self-critic and self-reflection on what to improve next.",
+  "version": "2.1.0",
+  "description": "self-evolve: Claude improves itself. Learns from your sessions (corrections, failed commands, repeated errors), proposes preferences, rules and skills you approve, with snapshots + undo, a self-critic and self-reflection on what to improve next.",
   "author": {
     "name": "darealKin",
     "url": "https://github.com/darealKin"
   },
-  "homepage": "https://github.com/darealKin/kin-evolve",
-  "repository": "https://github.com/darealKin/kin-evolve",
+  "homepage": "https://github.com/darealKin/self-evolve",
+  "repository": "https://github.com/darealKin/self-evolve",
   "license": "MIT",
   "keywords": [
     "self-improvement",

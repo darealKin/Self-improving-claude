@@ -1,6 +1,10 @@
 # Changelog
 
-All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
+All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
+
+## [2.1.0] - 2026-12-09
+### Changed
+- Renamed **kin-evolve → self-evolve** (marketplace, data folders `~/.claude/self-evolve/` and `<repo>/.claude/self-evolve/`, env vars `SELF_EVOLVE_*`). Existing `kin-evolve` data folders are moved automatically. Commands are unchanged (`/evolve:*`).
 
 ## [2.0.1] - 2026-12-09
 ### Fixed
@@ -8,28 +12,28 @@ All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachang
 
 ## [2.0.0] - 2026-12-09
 ### Changed (breaking)
-- Core plugin is now **generic and public-ready**: no personal or Roblox-specific rules inside. Roblox detection became general **domain tagging** (roblox, unity, godot, unreal, web, python, rust, go, data, devops, plus custom tags via `KIN_EVOLVE_DOMAINS`); events use `domain` instead of `roblox`.
+- Core plugin is now **generic and public-ready**: no personal or Roblox-specific rules inside. Roblox detection became general **domain tagging** (roblox, unity, godot, unreal, web, python, rust, go, data, devops, plus custom tags via `SELF_EVOLVE_DOMAINS`); events use `domain` instead of `roblox`.
 - Domain lessons go to `~/.claude/skills/<domain>-learned/SKILL.md` (generic template).
 - Roblox and game-dev skills moved to an **optional** second plugin `evolve-gamedev` in the same marketplace, with a new `gamedev-router` skill.
 - Agents (learner, critic, curator, advisor) rewritten to be user-agnostic. The critic grades against the user's own rules and learned skills.
 ### Added
 - `/evolve:onboard`: personalize by importing CLAUDE.md/rules/past chats, asking ≤5 questions and proposing a `me` skill, preferences and domain packs.
 ### Removed
-- `roblox-kin` personal house-rules skill (personal content belongs in each user's own `~/.claude`, created via `/evolve:onboard`).
+- personal house-rules skill (personal content belongs in each user's own `~/.claude`, created via `/evolve:onboard`).
 
 ## [1.2.0] - 2026-12-09
 ### Added
 - Bundled 8 Roblox skills + 4 game-dev discipline skills from awesome-gamedev-agent-skills (Apache-2.0, LICENSE/NOTICE in `third_party/`).
 - `/evolve:next` + `evolve-advisor` agent + `evolve.py insights`: self-reflection on what to improve next (still-failing errors after a fix, weakest critic dimension, rejected ideas, unused skills, Roblox retention/monetization angle, plugin self-improvement). Saved to `next.md` and surfaced at SessionStart.
 ### Changed
-- House Roblox skill renamed `roblox-luau` → `roblox-kin` (now also routes to the bundled skills); bundled skills follow its precedence.
+- House Roblox skill renamed `roblox-luau` → a personal house-rules skill (now also routes to the bundled skills); bundled skills follow its precedence.
 
 ## [1.1.0] - 2026-12-09
 ### Added
 - `/evolve:backfill` + `evolve.py backfill`: import corrections and tool errors from past Claude Code transcripts so learning from older chats carries over (idempotent).
 - Author info (darealKin) in plugin and marketplace manifests.
 ### Changed
-- Repo renamed to `darealKin/kin-evolve`; install line updated.
+- Repo renamed to `darealKin/self-evolve`; install line updated.
 
 ## [1.0.0] - 2026-12-09
 ### Added
