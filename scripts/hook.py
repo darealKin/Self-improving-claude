@@ -29,6 +29,7 @@ def on_prompt(d: dict) -> None:
     if hit:
         core.log_event(d.get("cwd"), "correction", session=d.get("session_id"),
                        text=prompt[:1000], **hit)
+        core.attribute_skill_uses(d.get("session_id"), "hurt")
 
 
 def _err_text(d: dict) -> str:
@@ -108,6 +109,7 @@ def on_session_end(d: dict) -> None:
     ev = [e for e in core.pending_events(cwd) if e.get("session") == d.get("session_id")]
     core.log_event(cwd, "session_end", session=d.get("session_id"), reason=d.get("reason"),
                    friction=len(ev))
+    core.attribute_skill_uses(d.get("session_id"), "helped")
 
 
 def _spawn_update_check() -> None:

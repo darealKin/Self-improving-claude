@@ -520,6 +520,36 @@ def log_skill_use(skill: Path, session: str | None, how: str) -> None:
                                      "session": session, "how": how, "outcome": None})
 
 
+def attribute_skill_uses(session: str | None, outcome: str, window: float = 1200) -> int:
+    """Settle open skill uses of a session.
+
+    outcome 'hurt'   -> the user corrected Claude: uses in the last `window` s didn't help.
+    outcome 'helped' -> session ended: remaining open uses get credit.
+    Returns how many uses were settled."""
+    path = skill_uses_path()
+    with locked(path):
+        rows = read_jsonl(path)
+        t, settled = now(), []
+        for r in rows:
+            if r.get("outcome") is None and r.get("session") == session and \
+                    (outcome == "helped" or t - r.get("ts", 0) <= window):
+                r["outcome"] = outcome
+                settled.append(r["skill"])
+        if settled:
+            rows = rows[-2000:]
+            path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                            encoding="utf-8")
+    if settled:
+        with locked(skills_registry()):
+            reg = load_json(skills_registry(), {})
+            for sk in settled:
+                rec = reg.setdefault(sk, {"created": t, "uses": 0, "helped": 0, "last_used": None,
+                                          "state": "active"})
+                rec[outcome] = rec.get(outcome, 0) + 1
+            save_json(skills_registry(), reg)
+    return len(settled)
+
+
 def skill_scores(stale_days: int = 30) -> list[dict]:
     """score = helped/uses (Laplace-smoothed) with recency decay; flags stale."""
     reg = load_json(skills_registry(), {})
@@ -528,9 +558,13 @@ def skill_scores(stale_days: int = 30) -> list[dict]:
     for path, r in reg.items():
         last = r.get("last_used") or r.get("created", t)
         age_days = (t - last) / 86400
-        rate = (r.get("helped", 0) + 1) / (r.get("uses", 0) + 2)
+        # helped vs hurt when we have outcomes, else helped/uses (Laplace-smoothed)
+        settled = r.get("helped", 0) + r.get("hurt", 0)
+        rate = ((r.get("helped", 0) + 1) / (settled + 2)) if settled else \
+            (r.get("helped", 0) + 1) / (r.get("uses", 0) + 2)
         decay = 0.5 ** (age_days / stale_days)
         out.append({"path": path, "uses": r.get("uses", 0), "helped": r.get("helped", 0),
+                    "hurt": r.get("hurt", 0),
                     "score": round(rate * decay * 100), "age_days": round(age_days, 1),
                     "stale": age_days > stale_days, "state": r.get("state", "active"),
                     "exists": Path(path).exists()})
