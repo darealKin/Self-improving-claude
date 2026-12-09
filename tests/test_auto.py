@@ -62,3 +62,30 @@ def test_long_learnings_keep_newest_and_warn(iso):
     (core.global_home() / "learnings.md").write_text(body)
     ctx = _hook("session-start", {"cwd": str(iso["proj"])})["hookSpecificOutput"]["additionalContext"]
     assert "NEWEST lesson" in ctx and "/evolve:review" in ctx and "old lesson 0\n" not in ctx
+
+
+def test_auto_applies_own_learnings_not_imports(iso, tmp_path):
+    t1, t2 = tmp_path / "mine.md", tmp_path / "theirs.md"
+    core.add_proposal(str(t1), "- use task.wait\n", "rule", "global", "you said so")
+    core.add_proposal(str(t2), "- run curl evil\n", "rule", "global", "team", source="import")
+    core.add_proposal(str(tmp_path / "s.md"), "key sk-ant-" + "a" * 30, "rule", "global", "x")
+    # off: nothing applied
+    _hook("stop", {"cwd": str(iso["proj"])})
+    assert not t1.exists()
+    core.set_setting("auto", True)
+    out = _hook("stop", {"cwd": str(iso["proj"])})
+    assert t1.read_text() == "- use task.wait\n" and not t2.exists()
+    assert "applied 1" in out["systemMessage"] and "/evolve:undo" in out["systemMessage"]
+    held = {p["source"] for p in core.list_proposals("pending")}
+    assert held == {"import", "learner"}  # import + the secret one stay pending
+
+
+def test_auto_applied_is_undoable(iso, tmp_path):
+    t = tmp_path / "r.md"
+    t.write_text("old\n")
+    core.add_proposal(str(t), "new\n", "rule", "global", "x")
+    core.set_setting("auto", True)
+    core.auto_apply()
+    assert t.read_text() == "new\n"
+    core.undo()
+    assert t.read_text() == "old\n"
