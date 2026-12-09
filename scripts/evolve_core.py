@@ -1004,3 +1004,32 @@ _SECRET_RES = [(n, re.compile(p)) for n, p in SECRET_PATTERNS]
 def scan_secrets(text: str) -> list[str]:
     """Names of secret kinds found in text (empty = clean)."""
     return [name for name, rx in _SECRET_RES if rx.search(text)]
+
+
+class SecretFound(Exception):
+    pass
+
+
+def export_pack(dest: str, cwd: str | None, name: str = "evolve-pack",
+                include_global: bool = True) -> dict:
+    """Write <dest>/<name>.zip with learned skills/rules/learnings + manifest.json.
+    Refuses (SecretFound) if any file looks like it contains a secret."""
+    import zipfile
+    files = exportable_files(cwd, include_global)
+    problems = []
+    for src, arc in files:
+        hits = scan_secrets(src.read_text(encoding="utf-8", errors="replace"))
+        if hits:
+            problems.append(f"{arc}: {', '.join(hits)}")
+    if problems:
+        raise SecretFound("refusing to export, possible secrets in: " + "; ".join(problems))
+    out = Path(dest).expanduser().resolve() / f"{name}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    manifest = {"format": "self-evolve-pack/1", "name": name, "version": VERSION,
+                "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "files": [arc for _, arc in files]}
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("manifest.json", json.dumps(manifest, indent=2))
+        for src, arc in files:
+            z.write(src, arc)
+    return {"zip": str(out), "files": len(files), "manifest": manifest}
