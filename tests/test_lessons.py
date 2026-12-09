@@ -60,3 +60,27 @@ def test_similar_lessons(iso):
            "- [G2] in luau scripts use task.wait instead of wait()\n- [G3] keep answers short\n")
     sim = core.similar_lessons(str(iso["proj"]))
     assert [(s["a"], s["b"]) for s in sim] == [("G1", "G2")]
+
+
+def test_correction_matching_lesson_counts_as_repeat(iso):
+    _learn("- [G1] use task.wait instead of wait in luau\n- [G2] keep answers short\n")
+    _hook("prompt", {"cwd": str(iso["proj"]), "session_id": "s",
+                     "prompt": "no, I told you use task.wait not wait"})
+    _hook("prompt", {"cwd": str(iso["proj"]), "session_id": "s",
+                     "prompt": "no that's wrong, the button is red"})
+    u = {x["id"]: x["repeats"] for x in core.lesson_usage(str(iso["proj"]))}
+    assert u == {"G1": 1, "G2": 0}
+
+
+def test_non_correction_never_counts(iso):
+    _learn("- [G1] use task.wait instead of wait in luau\n")
+    _hook("prompt", {"cwd": str(iso["proj"]), "prompt": "can you use task.wait instead of wait here"})
+    assert core.lesson_usage(str(iso["proj"]))[0]["repeats"] == 0
+
+
+def test_session_start_flags_repeated_lessons(iso):
+    _learn("- [G1] use task.wait instead of wait in luau\n")
+    for _ in range(2):
+        core.log_repeats("no use task.wait not wait luau", str(iso["proj"]), "s")
+    ctx = _hook("session-start", {"cwd": str(iso["proj"])})["hookSpecificOutput"]["additionalContext"]
+    assert "broke them before): G1" in ctx
