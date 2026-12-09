@@ -196,3 +196,13 @@ def test_label_flywheel(iso):
     acc = core.personal_accuracy()
     assert acc == {"labeled": 2, "real": 1, "false_alarms": 1, "precision": 0.5}
     assert core.insights(cwd)["detector_on_your_messages"]["precision"] == 0.5
+
+
+def test_scrub_secrets_and_email(iso):
+    t = "my key sk-ant-" + "a" * 30 + " mail me@x.com password: hunter2hunter ok"
+    out = core.scrub(t)
+    assert "sk-ant" not in out and "me@x.com" not in out and "hunter2" not in out
+    assert out.endswith("ok")
+    rec = core.log_event(str(iso["proj"]), "correction", text=t)
+    assert "<secret>" in rec["text"] and "<email>" in rec["text"]
+    assert core.scrub("no, use task.wait") == "no, use task.wait"
