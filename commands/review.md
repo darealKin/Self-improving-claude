@@ -11,3 +11,9 @@ allowed-tools: Bash, Read, Glob, Grep, Task
 4. Turn each recommendation into proposals (merge = write merged file + archive the others by moving content into `~/.claude/self-evolve/archive/<name>.md` via a write proposal and replacing the original with an empty-stub proposal; never delete outright).
 5. Show a table: skill | uses | helped | hurt | score | action. Then go through /evolve:approve.
 6. After applying archives, run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py skill-state <path> archived`.
+
+## Lesson usage and duplicates
+Also run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py lessons` and use it:
+- `similar` pairs: propose **merging** each pair into one clearer lesson (keep the lower ID, drop the other).
+- `usage`: lessons with 0 cites that are older than ~30 days are candidates to remove or reword. Lessons with many cites are working, so leave them alone. Citations are a hint, not proof: a rule can help without being cited, so ask before removing.
+Merges and removals go through the normal proposal + approval flow.
