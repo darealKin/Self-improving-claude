@@ -106,6 +106,12 @@ def on_stop(d: dict) -> None:
     if n >= 3 and state.get("nudged_at", 0) < n:
         state["nudged_at"] = n
         core.save_json(state_p, state)
+        if core.get_settings().get("auto"):
+            # auto mode: let Claude carry on and learn itself (stop_hook_active prevents loops)
+            _out({"decision": "block", "reason": f"self-evolve auto: {n} friction events captured. "
+                  "Run /evolve:learn now (it only queues proposals, don't apply them), "
+                  "tell the user in one line, then stop."})
+            return
         _out({"systemMessage": f"self-evolve: {n} friction events captured"
               f"{f', {props} proposals waiting' if props else ''}. Run /evolve:learn when ready."})
 
@@ -138,6 +144,8 @@ def on_session_start(d: dict) -> None:
             body = f.read_text(encoding="utf-8")[:2000].strip()
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
+    if core.get_settings().get("auto"):
+        lines.append(core.AUTO_GUIDE)
     nxt = core.global_home() / "next.md"
     if nxt.exists():
         top = nxt.read_text(encoding="utf-8")[:600].strip()

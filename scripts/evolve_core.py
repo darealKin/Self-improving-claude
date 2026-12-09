@@ -1251,3 +1251,30 @@ def team_pull(team_dir: str, cwd: str | None, member: str) -> dict:
         out["queued"] += r["queued"]
         out["skipped"] += [f"{d.name}/{s}" for s in r["skipped"]]
     return out
+
+
+# ---------- settings ----------
+SETTINGS_DEFAULTS = {"auto": False}
+
+
+def get_settings() -> dict:
+    return {**SETTINGS_DEFAULTS, **load_json(global_home() / "settings.json", {})}
+
+
+def set_setting(key: str, value) -> dict:
+    if key not in SETTINGS_DEFAULTS:
+        raise ValueError(f"unknown setting: {key}")
+    with locked(global_home() / "settings.json"):
+        s = load_json(global_home() / "settings.json", {})
+        s[key] = value
+        save_json(global_home() / "settings.json", s)
+    return get_settings()
+
+
+AUTO_GUIDE = """[self-evolve auto mode is ON]
+The user lets you run self-evolve commands on your own judgement, without asking first:
+- /evolve:learn after a correction streak or when friction piles up (it only writes PROPOSALS).
+- /evolve:critic after finishing a big or risky task.
+- /evolve:review about once a week, or when skills look bloated or conflicting.
+- /evolve:next after a session that had a lot of friction.
+Never apply, reject or undo proposals without the user's approval. Keep it short: say in one line what you ran and why. Don't interrupt urgent work for it."""

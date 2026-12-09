@@ -101,6 +101,8 @@ def main(argv=None) -> int:
     s.add_argument("--dir", required=True)
     s.add_argument("--member", required=True)
     s.add_argument("--cwd", default=os.getcwd())
+    s = sub.add_parser("auto")
+    s.add_argument("state", nargs="?", choices=["on", "off", "status"], default="status")
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--here", action="store_true", help="only this project")
@@ -188,6 +190,10 @@ def main(argv=None) -> int:
         elif a.cmd == "team":
             fn = core.team_publish if a.action == "publish" else core.team_pull
             j(fn(a.dir, a.cwd, a.member))
+        elif a.cmd == "auto":
+            if a.state != "status":
+                core.set_setting("auto", a.state == "on")
+            print("auto mode: " + ("ON" if core.get_settings()["auto"] else "OFF"))
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
