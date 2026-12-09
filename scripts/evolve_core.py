@@ -978,7 +978,7 @@ def exportable_files(cwd: str | None, include_global: bool = True) -> list[tuple
     if ph:
         bases.append(("project", Path(cwd) / ".claude", ph))
     for scope, claude_dir, store in bases:
-        for f in sorted((claude_dir / "skills").glob("*-learned/**/*")):
+        for f in sorted((claude_dir / "skills").glob("*-learned/**/*.md")):
             if f.is_file():
                 out.append((f, f"{scope}/skills/{f.relative_to(claude_dir / 'skills').as_posix()}"))
         for f in sorted((claude_dir / "rules").glob("*.md")):
@@ -1058,6 +1058,9 @@ def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
             if ".." in parts or arc.startswith("/") or "\\" in arc or len(parts) < 2 \
                     or parts[0] not in ("global", "project"):
                 skipped.append(f"{arc}: unsafe path")
+                continue
+            if not arc.endswith(".md"):
+                skipped.append(f"{arc}: only .md files are imported (no scripts or binaries)")
                 continue
             try:
                 text = z.read(arc).decode("utf-8")
