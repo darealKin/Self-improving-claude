@@ -617,6 +617,11 @@ def doctor(cwd: str | None, plugin_root: str | None = None) -> list[dict]:
         out.append({"check": check, "ok": bool(ok), "detail": detail})
 
     add("python >= 3.8", sys.version_info >= (3, 8), sys.version.split()[0])
+    if os.name == "nt":
+        import shutil
+        add("Git Bash (Windows hooks need it)", bool(shutil.which("bash") or shutil.which("sh")),
+            "found" if (shutil.which("bash") or shutil.which("sh")) else
+            "not found: hooks would run in PowerShell and can't start. Install Git for Windows")
     for label, d in (("global store writable", global_home()),
                      ("project store writable", project_home(cwd))):
         if d is None:
