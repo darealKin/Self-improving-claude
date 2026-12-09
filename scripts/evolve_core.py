@@ -493,6 +493,33 @@ def record_skill_use(path: str, helped: bool | None = None) -> None:
         save_json(skills_registry(), reg)
 
 
+def find_skill(name: str, cwd: str | None = None) -> Path | None:
+    """Resolve a skill name (e.g. 'roblox-learned' or 'plugin:skill') to its SKILL.md."""
+    short = name.split(":")[-1].strip()
+    if not re.fullmatch(r"[\w.\-]+", short or ""):
+        return None
+    roots = []
+    if cwd:
+        roots.append(Path(cwd) / ".claude" / "skills")
+    roots.append(Path.home() / ".claude" / "skills")
+    for r in roots:
+        f = r / short / "SKILL.md"
+        if f.is_file():
+            return f
+    return None
+
+
+def skill_uses_path() -> Path:
+    return global_home() / "skill-uses.jsonl"
+
+
+def log_skill_use(skill: Path, session: str | None, how: str) -> None:
+    """Count a use now; whether it helped is decided later (see attribute_skill_uses)."""
+    record_skill_use(str(skill))
+    append_jsonl(skill_uses_path(), {"ts": now(), "skill": str(skill.resolve()),
+                                     "session": session, "how": how, "outcome": None})
+
+
 def skill_scores(stale_days: int = 30) -> list[dict]:
     """score = helped/uses (Laplace-smoothed) with recency decay; flags stale."""
     reg = load_json(skills_registry(), {})
