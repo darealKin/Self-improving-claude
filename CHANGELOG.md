@@ -2,6 +2,11 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.8.1] - 2026-12-09
+### Fixed
+- When your learnings file got long, Claude saw the oldest lessons and silently lost the newest ones. Now it keeps the newest and tells you to run `/evolve:review` to clean up.
+- The friction detector now catches "come on, read the error" and "dont put it in X" style corrections.
+
 ## [2.8.0] - 2026-12-09
 ### Added
 - **Auto mode** (`/evolve:auto on|off`, off by default): Claude runs learn, critic, review and next on its own judgement. When friction piles up it learns at the end of the turn instead of only nudging you. It still never applies anything without your OK.
