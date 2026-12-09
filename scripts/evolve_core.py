@@ -1051,6 +1051,25 @@ def export_pack(dest: str, cwd: str | None, name: str = "evolve-pack",
     return {"zip": str(out), "files": len(files), "manifest": manifest}
 
 
+class _DirPack:
+    """Read an unpacked pack folder (e.g. a team git repo) like a ZipFile."""
+
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+
+    def read(self, arc: str) -> bytes:
+        p = (self.root / arc).resolve()
+        if self.root not in p.parents or not p.is_file():
+            raise KeyError(arc)
+        return p.read_bytes()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
 def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
     """Queue every file of a pack as a PROPOSAL (nothing is written until approved).
 
@@ -1062,7 +1081,9 @@ def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
     base = (Path(cwd) / ".claude") if scope == "project" else Path.home() / ".claude"
     store = store_for(scope, cwd)
     queued, skipped = [], []
-    with zipfile.ZipFile(zip_path) as z:
+    src = Path(zip_path)
+    z = zipfile.ZipFile(src) if src.is_file() else _DirPack(src)
+    with z:
         try:
             manifest = json.loads(z.read("manifest.json"))
         except KeyError:
