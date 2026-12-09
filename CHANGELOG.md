@@ -2,6 +2,13 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.10.0] - 2026-12-09
+### Added
+- **Repeat detection**: when you correct Claude on something a lesson already covers, that lesson gets marked as "broken again".
+  - Lessons broken 2+ times are flagged at the start of every session, so Claude follows them strictly.
+  - They show in a new "Broken again" column on the dashboard.
+  - `/evolve:review` offers to reword them or promote them to a rule so they carry more weight.
+
 ## [2.9.0] - 2026-12-09
 ### Added
 - **Lesson IDs**: every lesson in your learnings gets an ID (`G1` global, `P1` project). Claude cites the ID when a lesson changes what it does, so you can see which lessons actually get used.
