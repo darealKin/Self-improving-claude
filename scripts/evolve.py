@@ -31,6 +31,11 @@ import argparse
 import json
 import os
 import sys
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252: never crash on ⚠/emoji
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evolve_core as core  # noqa: E402

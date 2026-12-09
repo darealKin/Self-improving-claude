@@ -1128,7 +1128,7 @@ def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
                 skipped.append(f"{arc}: only .md files are imported (no scripts or binaries)")
                 continue
             try:
-                text = z.read(arc).decode("utf-8")
+                text = z.read(arc).decode("utf-8").replace("\r\n", "\n")  # Windows line endings
             except (KeyError, UnicodeDecodeError):
                 skipped.append(f"{arc}: missing or not text")
                 continue

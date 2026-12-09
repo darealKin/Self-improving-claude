@@ -69,9 +69,16 @@ def test_skill_filter_skips_normal_reads(iso, tmp_path):
     import time as _t
     f = ROOT / "scripts" / "skill_filter.sh"
     normal = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "/x/main.py"}, "cwd": str(iso["proj"])})
-    t = _t.perf_counter()
-    p = subprocess.run([SH, str(f)], input=normal, text=True, capture_output=True)
-    assert p.returncode == 0 and _t.perf_counter() - t < 0.2
+    # deterministic (no timing): fake pythons on PATH leave a marker if anything starts one
+    fake = iso["proj"] / "fakebin"
+    fake.mkdir()
+    marker = iso["proj"] / "python-was-started"
+    for name in ("python3", "python", "py"):
+        (fake / name).write_text(f'#!/bin/sh\ntouch "{marker.as_posix()}"\n')
+        (fake / name).chmod(0o755)
+    env = {**os.environ, "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}"}
+    p = subprocess.run([SH, str(f)], input=normal, text=True, capture_output=True, env=env)
+    assert p.returncode == 0 and not marker.exists()
     sk = iso["proj"] / ".claude/skills/a/SKILL.md"
     sk.parent.mkdir(parents=True)
     sk.write_text("x")
