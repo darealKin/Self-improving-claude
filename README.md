@@ -11,7 +11,7 @@ Pure Python 3 stdlib, no services, no network, no API keys. Hooks take about 35 
 ## Install
 
 ```text
-/plugin marketplace add darealKin/self-evolve
+/plugin marketplace add darealKin/Self-improving-claude
 /plugin install evolve@evolve
 /evolve:onboard            # make it about you (imports your CLAUDE.md, past chats, asks ≤5 questions)
 ```
