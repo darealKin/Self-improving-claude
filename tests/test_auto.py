@@ -54,3 +54,11 @@ def test_subagent_gets_learnings(iso):
     out = _hook("subagent-start", {"cwd": str(iso["proj"])})
     ho = out["hookSpecificOutput"]
     assert ho["hookEventName"] == "SubagentStart" and "task.wait" in ho["additionalContext"]
+
+
+def test_long_learnings_keep_newest_and_warn(iso):
+    core.global_home().mkdir(parents=True, exist_ok=True)
+    body = "\n".join(f"- old lesson {i}" for i in range(400)) + "\n- NEWEST lesson\n"
+    (core.global_home() / "learnings.md").write_text(body)
+    ctx = _hook("session-start", {"cwd": str(iso["proj"])})["hookSpecificOutput"]["additionalContext"]
+    assert "NEWEST lesson" in ctx and "/evolve:review" in ctx and "old lesson 0\n" not in ctx
