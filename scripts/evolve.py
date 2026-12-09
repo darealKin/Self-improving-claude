@@ -155,7 +155,7 @@ def main(argv=None) -> int:
                "global_rules": "~/.claude/rules/", "project_rules": f"{a.cwd}/.claude/rules/",
                "global_skills": "~/.claude/skills/", "project_skills": f"{a.cwd}/.claude/skills/",
                "domain_packs": "~/.claude/skills/<domain>-learned/SKILL.md"})
-    except (KeyError, LookupError, ValueError) as e:
+    except (KeyError, LookupError, ValueError, TimeoutError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     except Exception as e:  # unexpected = plugin bug: log it for /evolve:report
