@@ -89,3 +89,9 @@ Other GitHub search hits (TricorderKit, math-rsi, project-factory…) were off-t
 3. **Data lives outside the plugin dir** (`~/.claude/self-evolve/` and `<project>/.claude/self-evolve/`) so updates don't wipe it.
 4. **Approval + snapshot are one pipeline:** propose → diff → yes/no → snapshot → apply → ledger.
 5. Nobody is domain-aware — Roblox/Luau skill pack is our differentiator.
+
+## Round 2 (Dec 2026)
+| Repo | License | Taken | Skipped |
+|---|---|---|---|
+| johantor/brain | Apache-2.0 | capture-time scrub, SubagentStart loading, user-words-only rule, repeat detection | SQLite store + Node runtime (we stay stdlib Python), lesson IDs/citations (maybe later) |
+| AmoghReddy45/autonomous-workstream | Apache-2.0 | none | runs agents with permission checks off; out of scope and risky |

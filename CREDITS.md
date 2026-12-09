@@ -23,3 +23,6 @@ All **code** was written fresh for self-evolve. The only copied files are the bu
 Changes made (Apache-2.0 §4b): the 4 discipline skills were renamed with a `gamedev-` prefix (folder + `name:` field); Codex-only `agents/openai.yaml` files were removed; a new `gamedev-router` skill (our own) was added; otherwise unmodified. Their LICENSE and NOTICE are kept in `plugins/evolve-gamedev/third_party/awesome-gamedev-agent-skills/`.
 
 Thanks to all the authors.
+
+## johantor/brain (Apache-2.0)
+Ideas adapted (reimplemented in Python, no code copied): scrubbing secrets/e-mails at capture time, loading learnings into subagents (SubagentStart), learning only from the user's own words, and treating a repeated mistake as a signal to strengthen an existing lesson. https://github.com/johantor/brain
