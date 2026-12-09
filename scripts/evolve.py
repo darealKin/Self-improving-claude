@@ -116,7 +116,7 @@ def main(argv=None) -> int:
             core.append_jsonl(core.global_home() / "critic.jsonl",
                               {"ts": core.now(), "score": a.score, "task": a.task,
                                "lesson": a.lesson, "cwd": a.cwd, "details": details[:4000],
-                               "roblox": core.is_roblox(a.task + details)})
+                               "domain": core.detect_domain(a.task + details)})
             print("logged")
         elif a.cmd == "stats":
             j(core.stats(a.cwd, a.days))
@@ -129,7 +129,7 @@ def main(argv=None) -> int:
                "project": str(core.project_home(a.cwd)) if core.project_home(a.cwd) else None,
                "global_rules": "~/.claude/rules/", "project_rules": f"{a.cwd}/.claude/rules/",
                "global_skills": "~/.claude/skills/", "project_skills": f"{a.cwd}/.claude/skills/",
-               "roblox_pack": "~/.claude/skills/roblox-learned/SKILL.md"})
+               "domain_packs": "~/.claude/skills/<domain>-learned/SKILL.md"})
     except (KeyError, LookupError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

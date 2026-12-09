@@ -1,84 +1,105 @@
 # kin-evolve 🧬
 
-**Author:** [darealKin](https://github.com/darealKin)
+**Make Claude Code improve itself, with you in control.**
 
-A Claude Code plugin that makes Claude **learn from your sessions and get better over time**, without ever changing anything behind your back.
+kin-evolve watches for the moments Claude gets it wrong (your corrections, failed commands, the same error twice), turns them into preferences, rules and skills, and **only applies what you approve**. Every change is snapshotted and undoable. It also grades its own work and thinks about what to improve next.
 
-It merges the best ideas from 8 open-source self-improving plugins (see [CREDITS.md](CREDITS.md) and [research/COMPARISON.md](research/COMPARISON.md)) into one light plugin: **pure Python 3 stdlib, no services, no network, hooks run in ~35 ms.**
+Pure Python 3 stdlib, no services, no network, no API keys. Hooks take about 35 ms.
 
-## What it does
-
-| Stage | How |
-|---|---|
-| **Capture** | Hooks log friction: your corrections ("no that's wrong", "I told you", "again!!", CAPS), failed commands, repeated errors (fingerprinted), session summaries. |
-| **Learn** | `/evolve:learn` → an agent filters the noise and distills events into **preferences**, **project rules** (`.claude/rules/`), **skills** (`SKILL.md`) and (rarely) CLAUDE.md lines. |
-| **Approve** | Everything becomes a *proposal*. `/evolve:approve` shows the diff; you say yes / no / edit. Nothing is written without a yes. |
-| **Rollback** | Every apply snapshots first. `/evolve:undo` restores — and the undo itself is undoable. Claude editing a rule/skill/CLAUDE.md directly is auto-snapshotted too. |
-| **Curate** | `/evolve:review` merges duplicates, archives stale stuff, scores skills by how often they actually helped (with recency decay). |
-| **Self-check** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, following instructions, safety, quality, efficiency, and logs lessons. |
-| **Scoped** | Global learnings in `~/.claude/` (`~/.claude/kin-evolve/`), project learnings in `<repo>/.claude/` — kept separate. |
-| **Roblox-aware** | `roblox-kin` house rules (script headers, ErrorAlertHandler/ScriptWatchDog, AntiCheat, asset formats) routing to 8 bundled Roblox skills (luau, networking, datastores, simulator-economy, ui, characters, physics, studio-workflow) + 4 game-dev skills (game-feel, game-ui-ux, level-design, performance) from awesome-gamedev-agent-skills. Roblox lessons go into `~/.claude/skills/roblox-learned/SKILL.md`. |
-| **Self-thinking** | `/evolve:next` reflects on what keeps breaking, weakest critic scores and rejected ideas, then says what to improve next (project, workflow, and the plugin itself). The top of it shows at the next session start. |
+> Author: [darealKin](https://github.com/darealKin) · License: MIT · Built on ideas from 8 open-source projects ([CREDITS](CREDITS.md), [research](research/COMPARISON.md)).
 
 ## Install
 
 ```text
 /plugin marketplace add darealKin/kin-evolve
 /plugin install evolve@kin-evolve
-/evolve:backfill          # optional: learn from your past chats too
+/evolve:onboard            # make it about you (imports your CLAUDE.md, past chats, asks ≤5 questions)
 ```
 
-Local dev: `claude --plugin-dir /path/to/this/repo`
+Optional game-dev pack (Roblox Luau, networking, DataStores, economy, UI, physics, Studio + game feel, UI/UX, level design, performance):
+```text
+/plugin install evolve-gamedev@kin-evolve
+```
 
-Requires `python3` (3.8+) on PATH. Nothing else.
+Needs `python3` (3.8+) on PATH.
+
+## How it works
+
+```
+ you work normally ──► hooks capture friction ──► /evolve:learn ──► proposals (diffs)
+                                                                  │
+          /evolve:undo ◄── snapshot ◄── apply ◄── you say "yes" ◄─┘
+                                          │
+     /evolve:critic grades work ──► /evolve:next reflects ──► shown at next session start
+```
+
+| Stage | What happens |
+|---|---|
+| **Capture** | Hooks log corrections ("no that's wrong", "I told you", "again!!", CAPS), failed commands, repeated errors (fingerprinted), session summaries. Each event is tagged with a domain (web, python, roblox, unity…). |
+| **Learn** | `/evolve:learn`: an agent drops the false alarms and turns real friction into preferences, `.claude/rules/` files, `SKILL.md` skills, and rarely a CLAUDE.md line. |
+| **Approve** | Everything is a proposal. `/evolve:approve` shows the diff and you say yes, no or edit. **Nothing is written without a yes.** |
+| **Rollback** | Every apply is snapshotted first. `/evolve:undo` restores, and the undo itself can be undone. Direct edits to rules, skills or CLAUDE.md are auto-snapshotted too. |
+| **Curate** | `/evolve:review` merges duplicates, archives stale items and scores skills by how often they actually helped. |
+| **Self-critic** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, instructions, safety, quality and efficiency, then logs lessons. |
+| **Self-reflection** | `/evolve:next` covers what keeps breaking even after a fix, your weakest critic score, rejected ideas, unused skills, and what to improve in your project and in kin-evolve itself. |
+| **Personal** | `/evolve:onboard` builds your `me` skill and preferences. Domain lessons go into `~/.claude/skills/<domain>-learned/`. |
+| **Scoped** | Global (`~/.claude/`) and per-project (`<repo>/.claude/`) learnings are kept separate. |
 
 ## Commands
 
 | Command | Does |
 |---|---|
+| `/evolve:onboard [notes file]` | Personalize: import CLAUDE.md/rules/past chats, ask ≤5 questions, propose your profile |
 | `/evolve:learn [focus]` | Distill captured friction into proposals |
 | `/evolve:approve [id…\|all]` | Review diffs, apply only what you say yes to |
+| `/evolve:undo [snapshot]` | Roll back the last (or a chosen) change |
 | `/evolve:review` | Curate skills/rules: merge, archive, score |
-| `/evolve:undo [snapshot]` | Roll back the last (or chosen) change |
 | `/evolve:critic [task]` | Grade the last task and log lessons |
-| `/evolve:stats [days]` | Counts, trends, top skills, critic average |
-| `/evolve:digest [days]` | Weekly digest (saved to `~/.claude/kin-evolve/digests/`) — schedule with `/loop 7d /evolve:digest` |
-| `/evolve:next [days]` | Self-reflection: what to improve next, with risks (what it could break) |
+| `/evolve:next [days]` | Self-reflection: what to improve next, with the risks |
+| `/evolve:backfill [days] [here]` | Import friction from chats **before** install (safe to re-run) |
+| `/evolve:stats [days]` | Counts, domains, top skills, critic average |
+| `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
-| `/evolve:backfill [days] [here]` | Import corrections/errors from **past chats** (before install). Safe to re-run |
 
 ## Does memory carry between chats?
-
-Yes. Approved learnings live in files Claude Code loads every session: `learnings.md` (injected at SessionStart), `.claude/rules/*.md`, skills and CLAUDE.md. Chats from **before** install are picked up with `/evolve:backfill` (reads `~/.claude/projects/*/*.jsonl` locally). Note: cloud sessions start in a fresh container, so global `~/.claude` learnings only persist on your own machine; project learnings in `<repo>/.claude/` persist anywhere once committed.
+Yes. Approved learnings live in files Claude Code loads every session: `learnings.md` and the latest `/evolve:next` (injected at SessionStart), `.claude/rules/*.md`, skills and CLAUDE.md. Older chats are picked up with `/evolve:backfill`, which reads `~/.claude/projects/*/*.jsonl` locally. In cloud sessions the container is fresh each time, so commit project learnings (`<repo>/.claude/`) if you want them there.
 
 ## Hooks
 
-| Event | Does | Cost |
-|---|---|---|
-| UserPromptSubmit | regex correction detector → event | ~35 ms |
-| PostToolUse (Bash) / PostToolUseFailure | log failed commands, mark repeats | ~35 ms, only writes on failure |
-| PreToolUse (Write/Edit) | snapshot managed rule/skill/CLAUDE.md before edit | only on managed files |
-| Stop | one nudge when ≥3 events are waiting | — |
-| SessionStart | inject your learnings.md (≤2 KB each) + pending count | — |
-| SessionEnd | session summary record | — |
+| Event | Does |
+|---|---|
+| UserPromptSubmit | Regex correction detector, logs an event (no LLM) |
+| PostToolUse (Bash) / PostToolUseFailure | Logs failures and marks repeats |
+| PreToolUse (Write/Edit) | Snapshots managed rule/skill/CLAUDE.md files before an edit |
+| Stop | One nudge when ≥3 events are waiting |
+| SessionStart | Injects your learnings + "what to improve next" (≤2 KB) |
+| SessionEnd | Session summary record |
 
-Hooks never block and always exit 0. `KIN_EVOLVE_DISABLE=1` turns capture off, `KIN_EVOLVE_DEBUG=1` prints hook errors.
+Hooks never block and always exit 0.
+
+| Env var | Effect |
+|---|---|
+| `KIN_EVOLVE_DISABLE=1` | Turn capture off |
+| `KIN_EVOLVE_DEBUG=1` | Print hook errors |
+| `KIN_EVOLVE_DOMAINS='{"blender":"\\bbpy\\b"}'` | Add your own domain tags |
+| `KIN_EVOLVE_HOME` | Move the global store |
 
 ## Data
 
 ```
-~/.claude/kin-evolve/        proposals.json, ledger.jsonl, snapshots/, skills.json,
-                             critic.jsonl, learnings.md, digests/, events.jsonl (non-project)
+~/.claude/kin-evolve/        proposals.json, ledger.jsonl, snapshots/, skills.json, critic.jsonl,
+                             learnings.md, next.md, digests/
 <repo>/.claude/kin-evolve/   events.jsonl, state.json, learnings.md
 ```
-Add `.claude/kin-evolve/events.jsonl` to your project's `.gitignore` if you don't want logs committed.
+Everything stays on your machine. Add `.claude/kin-evolve/events.jsonl` to `.gitignore` if you don't want to commit logs.
 
 ## Develop
 
 ```bash
-python3 -m pytest -q tests     # 38 tests, incl. "<1 s per hook" check
+python3 -m pytest -q tests      # 40 tests, incl. "<1 s per hook"
 claude plugin validate .
+claude plugin validate plugins/evolve-gamedev
 ```
 
 ## Credits
-Bundles Roblox + game-dev skills from awesome-gamedev-agent-skills (Apache-2.0). Built on ideas from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT © darealKin.
+Ideas from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. The optional `evolve-gamedev` pack bundles skills from awesome-gamedev-agent-skills (Apache-2.0). See [CREDITS.md](CREDITS.md).

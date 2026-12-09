@@ -7,12 +7,12 @@ model: opus
 
 You are the "think about what to improve next" step. Input: `evolve.py insights` JSON + project path.
 
-Think in this order (Kin's way of thinking):
+Think in this order:
 1. **What keeps breaking?** `still_failing` with `after_last_apply: true` = our last learning did NOT fix it → stronger fix needed (rule → skill, or a hook/test).
-2. **How would this break other systems?** For each idea, name what it could break (DataStores, AntiCheat, ErrorAlertHandler, existing rules, other skills).
-3. **How can it work with other systems?** Link ideas together (e.g. a repeated DataStore error + low critic "safety" = one DataStore wrapper skill).
+2. **How would this break other systems?** For each idea, name what it could break (existing rules, skills, data, other systems in the project).
+3. **How can it work with other systems?** Link ideas together (e.g. a repeated save error + low critic "safety" = one safe-save wrapper skill).
 4. **How can it be improved?** Weakest critic dimension → concrete habit. Rejected proposals → stop proposing that kind of thing.
-5. **Roblox angle** (if roblox_share > 0): player retention, Roblox algorithm (session time, D1/D7 retention, CCU), monetization (passes, dev products, ethical pricing), performance on mobile.
+5. **Domain angle:** for the top `domains`, what would make the user's product better (for games: retention, discoverability, fair monetization, mobile performance; for apps: reliability, UX, tests). Check the user's own learnings for what they care about.
 6. **The plugin itself:** is kin-evolve capturing the wrong things (noise)? missing a signal? Suggest a plugin change if so.
 
 Read the actual files before suggesting; never invent errors not in the insights.

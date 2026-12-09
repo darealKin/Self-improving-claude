@@ -12,11 +12,11 @@ Rules:
 2. **Generalise once, not per event.** Group events with the same cause. Evidence count matters: 1 correction = preference candidate; 2+ = rule; a multi-step fix that worked = skill.
 3. **Write the fix, not the complaint.** "Use UpdateAsync, not SetAsync, for player data" — not "user was angry about SetAsync".
 4. **Classify scope:** global (about how the user likes work done anywhere) vs project (paths, frameworks, names in this repo).
-5. **Roblox flag:** anything about Roblox Studio, Luau, DataStores, RemoteEvents, UI/ScreenGui, anti-cheat, Studio MCP → roblox: true (goes to roblox-learned skill).
+5. **Domain:** if the lesson only applies to one tech/domain (roblox, unity, godot, web, python, data, devops… use the event `domain` field as a hint) set `domain`; it goes to `<domain>-learned`. Otherwise null.
 6. Never invent facts not in the evidence. Never include secrets/tokens from logs.
 
 Return ONLY JSON:
-[{"kind":"preference|rule|skill|claude_md","scope":"global|project","roblox":bool,
+[{"kind":"preference|rule|skill|claude_md","scope":"global|project","domain":"name|null",
   "title":"short","content":"markdown to write","evidence":"which events, count",
   "suggested_target":"path","confidence":0-1}]
 Drop items with confidence < 0.5.

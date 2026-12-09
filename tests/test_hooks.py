@@ -67,10 +67,10 @@ def test_stop_nudges_once(iso):
 
 def test_session_start_injects_learnings(iso):
     (iso["home"]).mkdir(parents=True, exist_ok=True)
-    (iso["home"] / "learnings.md").write_text("- Kin wants rbxmx not luau for models")
+    (iso["home"] / "learnings.md").write_text("- user wants short answers")
     p, _ = run("session-start", {"cwd": str(iso["proj"])})
     ctx = json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
-    assert "rbxmx" in ctx
+    assert "short answers" in ctx
 
 
 def test_session_end_logs(iso):
@@ -114,6 +114,6 @@ def test_hooks_fast(iso):
 
 def test_session_start_shows_next(iso):
     iso["home"].mkdir(parents=True, exist_ok=True)
-    (iso["home"] / "next.md").write_text("## Next up\n1. wrap DataStore calls")
+    (iso["home"] / "next.md").write_text("## Next up\n1. wrap save calls")
     p, _ = run("session-start", {"cwd": str(iso["proj"])})
-    assert "wrap DataStore" in json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert "wrap save" in json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
