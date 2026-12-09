@@ -2,6 +2,14 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.8.0] - 2026-12-09
+### Added
+- **Auto mode** (`/evolve:auto on|off`, off by default): Claude runs learn, critic, review and next on its own judgement. When friction piles up it learns at the end of the turn instead of only nudging you. It still never applies anything without your OK.
+- Subagents now load your learnings too.
+### Security
+- Secrets (API keys, tokens, Roblox cookies, private keys) and e-mail addresses are scrubbed from captured messages before they're written to disk.
+- The learner only takes lessons from your own words, never from tool output or files. A repeated mistake strengthens the existing lesson instead of creating a duplicate.
+
 ## [2.7.0] - 2026-12-09
 ### Added
 - **Team mode** (`/evolve:team`): share a project's learnings with your team through a shared repo. Teammates' learnings arrive as proposals you approve.
