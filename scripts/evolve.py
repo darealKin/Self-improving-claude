@@ -19,6 +19,8 @@
   evolve.py doctor [--cwd D]             health checks (exit 1 if any fail)
   evolve.py report [--sent]             preview crash report for the creator (--sent: mark done)
   evolve.py update [--check] [--dismiss] show/check plugin updates
+  evolve.py export [--dest D] [--name N] [--project-only]   learned stuff -> zip pack
+  evolve.py import ZIP [--scope project|global]           pack -> proposals
   evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
@@ -80,6 +82,15 @@ def main(argv=None) -> int:
     s = sub.add_parser("update")
     s.add_argument("--check", action="store_true")
     s.add_argument("--dismiss", action="store_true")
+    s = sub.add_parser("export")
+    s.add_argument("--dest", default=".")
+    s.add_argument("--name", default="evolve-pack")
+    s.add_argument("--project-only", action="store_true")
+    s.add_argument("--cwd", default=os.getcwd())
+    s = sub.add_parser("import")
+    s.add_argument("zip")
+    s.add_argument("--scope", choices=["project", "global"], default="project")
+    s.add_argument("--cwd", default=os.getcwd())
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--here", action="store_true", help="only this project")
@@ -152,6 +163,10 @@ def main(argv=None) -> int:
                 info["dismissed"] = info["latest"]
                 core.save_json(core.update_file(), info)
             j({"installed": core.VERSION, **info, "notice": core.update_notice()})
+        elif a.cmd == "export":
+            j(core.export_pack(a.dest, a.cwd, a.name, include_global=not a.project_only))
+        elif a.cmd == "import":
+            j(core.import_pack(a.zip, a.cwd, a.scope))
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
@@ -163,7 +178,7 @@ def main(argv=None) -> int:
     except core.StaleProposal as e:
         print(f"stale: {e}", file=sys.stderr)
         return 3
-    except (KeyError, LookupError, ValueError, TimeoutError) as e:
+    except (KeyError, LookupError, ValueError, TimeoutError, core.SecretFound) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     except Exception as e:  # unexpected = plugin bug: log it for /evolve:report

@@ -963,3 +963,132 @@ def update_notice() -> str:
     if info.get("notes"):
         msg += f"\nWhat's new:\n{info['notes']}"
     return msg
+
+
+# ---------------------------------------------------------------- export / import skill packs
+
+
+def exportable_files(cwd: str | None, include_global: bool = True) -> list[tuple[Path, str]]:
+    """(source, path-inside-pack) for learned skills, rules and learnings."""
+    out: list[tuple[Path, str]] = []
+    bases = []
+    if include_global:
+        bases.append(("global", Path.home() / ".claude", global_home()))
+    ph = project_home(cwd)
+    if ph:
+        bases.append(("project", Path(cwd) / ".claude", ph))
+    for scope, claude_dir, store in bases:
+        for f in sorted((claude_dir / "skills").glob("*-learned/**/*.md")):
+            if f.is_file():
+                out.append((f, f"{scope}/skills/{f.relative_to(claude_dir / 'skills').as_posix()}"))
+        for f in sorted((claude_dir / "rules").glob("*.md")):
+            out.append((f, f"{scope}/rules/{f.name}"))
+        if (store / "learnings.md").is_file():
+            out.append((store / "learnings.md", f"{scope}/learnings.md"))
+    return out
+
+
+SECRET_PATTERNS = [
+    ("private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    ("GitHub token", r"\b(ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}"),
+    ("Anthropic/OpenAI key", r"\bsk-(ant-)?[A-Za-z0-9_\-]{20,}"),
+    ("AWS key", r"\bAKIA[0-9A-Z]{16}\b"),
+    ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
+    ("Roblox cookie", r"_\|WARNING:-DO-NOT-SHARE-THIS"),
+    ("Roblox Open Cloud key", r"\b(x-api-key|ROBLOX_API_KEY|OPEN_CLOUD_KEY)\s*[:=]\s*\S{20,}"),
+    ("generic secret", r"(?i)\b(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+=]{16,}"),
+]
+_SECRET_RES = [(n, re.compile(p)) for n, p in SECRET_PATTERNS]
+
+
+def scan_secrets(text: str) -> list[str]:
+    """Names of secret kinds found in text (empty = clean)."""
+    return [name for name, rx in _SECRET_RES if rx.search(text)]
+
+
+class SecretFound(Exception):
+    pass
+
+
+def export_pack(dest: str, cwd: str | None, name: str = "evolve-pack",
+                include_global: bool = True) -> dict:
+    """Write <dest>/<name>.zip with learned skills/rules/learnings + manifest.json.
+    Refuses (SecretFound) if any file looks like it contains a secret."""
+    import zipfile
+    files = exportable_files(cwd, include_global)
+    problems = []
+    for src, arc in files:
+        hits = scan_secrets(src.read_text(encoding="utf-8", errors="replace"))
+        if hits:
+            problems.append(f"{arc}: {', '.join(hits)}")
+    if problems:
+        raise SecretFound("refusing to export, possible secrets in: " + "; ".join(problems))
+    out = Path(dest).expanduser().resolve() / f"{name}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    manifest = {"format": "self-evolve-pack/1", "name": name, "version": VERSION,
+                "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "files": [arc for _, arc in files]}
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("manifest.json", json.dumps(manifest, indent=2))
+        for src, arc in files:
+            z.write(src, arc)
+    return {"zip": str(out), "files": len(files), "manifest": manifest}
+
+
+def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
+    """Queue every file of a pack as a PROPOSAL (nothing is written until approved).
+
+    scope: where the pack lands — 'project' (this repo's .claude) or 'global' (~/.claude).
+    Rejects packs with unsafe paths (zip-slip), non-text files or secrets."""
+    import zipfile
+    if scope == "project" and not project_home(cwd):
+        raise ValueError("no project here; use scope=global")
+    base = (Path(cwd) / ".claude") if scope == "project" else Path.home() / ".claude"
+    store = store_for(scope, cwd)
+    queued, skipped = [], []
+    with zipfile.ZipFile(zip_path) as z:
+        try:
+            manifest = json.loads(z.read("manifest.json"))
+        except KeyError:
+            raise ValueError("not a self-evolve pack (no manifest.json)")
+        if not str(manifest.get("format", "")).startswith("self-evolve-pack/"):
+            raise ValueError("unknown pack format")
+        for arc in manifest.get("files", []):
+            parts = arc.split("/")
+            if ".." in parts or arc.startswith("/") or "\\" in arc or len(parts) < 2 \
+                    or parts[0] not in ("global", "project"):
+                skipped.append(f"{arc}: unsafe path")
+                continue
+            if not arc.endswith(".md"):
+                skipped.append(f"{arc}: only .md files are imported (no scripts or binaries)")
+                continue
+            try:
+                text = z.read(arc).decode("utf-8")
+            except (KeyError, UnicodeDecodeError):
+                skipped.append(f"{arc}: missing or not text")
+                continue
+            if scan_secrets(text):
+                skipped.append(f"{arc}: looks like it contains a secret")
+                continue
+            rest = parts[1:]
+            reason = f"import pack '{manifest.get('name', '?')}' ({arc})"
+            if rest == ["learnings.md"]:
+                target = store / "learnings.md"
+                have = target.read_text(encoding="utf-8") if target.exists() else ""
+                new = [l for l in text.splitlines() if l.strip() and l not in have]
+                if not new:
+                    skipped.append(f"{arc}: nothing new")
+                    continue
+                p = add_proposal(str(target), "\n".join(new), "preference", scope, reason, mode="append")
+            elif rest[0] in ("skills", "rules") and len(rest) >= 2:
+                target = base.joinpath(*rest)
+                if target.exists() and target.read_text(encoding="utf-8") == text:
+                    skipped.append(f"{arc}: already identical")
+                    continue
+                kind = "skill" if rest[0] == "skills" else "rule"
+                p = add_proposal(str(target), text, kind, scope, reason)
+            else:
+                skipped.append(f"{arc}: unknown location")
+                continue
+            queued.append(p["id"])
+    return {"queued": queued, "skipped": skipped, "pack": manifest.get("name")}
