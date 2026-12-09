@@ -41,7 +41,7 @@ Needs Python 3.8+ (`python3`, `python` or `py` all work). On Windows, also Git f
 | **Learn** | `/evolve:learn`: an agent drops the false alarms and turns real friction into preferences, `.claude/rules/` files, `SKILL.md` skills, and rarely a CLAUDE.md line. |
 | **Approve** | Everything is a proposal. `/evolve:approve` shows the diff and you say yes, no or edit. **Nothing is written without a yes.** |
 | **Rollback** | Every apply is snapshotted first. `/evolve:undo` restores, and the undo itself can be undone. Direct edits to rules, skills or CLAUDE.md are auto-snapshotted too. |
-| **Curate** | `/evolve:review` merges duplicates, archives stale items and scores skills by how often they actually helped. |
+| **Curate** | `/evolve:review` merges duplicates and archives stale items. Skills are scored **automatically**: each use counts, a correction within 20 min marks it as not helpful, and a clean session gives it credit. |
 | **Self-critic** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, instructions, safety, quality and efficiency, then logs lessons. |
 | **Self-reflection** | `/evolve:next` covers what keeps breaking even after a fix, your weakest critic score, rejected ideas, unused skills, and what to improve in your project and in self-evolve itself. |
 | **Personal** | `/evolve:onboard` builds your `me` skill and preferences. Domain lessons go into `~/.claude/skills/<domain>-learned/`. |
@@ -75,6 +75,7 @@ Yes. Approved learnings live in files Claude Code loads every session: `learning
 | Event | Does |
 |---|---|
 | UserPromptSubmit | Regex correction detector, logs an event (no LLM) |
+| PostToolUse (Skill / SKILL.md reads) | Counts which learned skills Claude actually uses (a shell pre-check skips ordinary reads) |
 | PostToolUseFailure | Logs failed tool calls (Bash `Exit code N`, etc.) and marks repeats |
 | PreToolUse (Write/Edit) | Snapshots managed rule/skill/CLAUDE.md files before an edit |
 | Stop | One nudge when ≥3 events are waiting |
@@ -116,7 +117,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 
 
 ```bash
-python3 -m pytest -q tests      # 65 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 72 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
