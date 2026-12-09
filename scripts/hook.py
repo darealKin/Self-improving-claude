@@ -133,6 +133,9 @@ def _spawn_update_check() -> None:
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
 
 
+LEARN_BUDGET = 3000
+
+
 def _learnings(cwd) -> list:
     lines = []
     for scope in ("global", "project"):
@@ -140,7 +143,11 @@ def _learnings(cwd) -> list:
         if scope == "project" and not core.project_home(cwd):
             continue
         if f.exists():
-            body = f.read_text(encoding="utf-8")[:2000].strip()
+            body = f.read_text(encoding="utf-8").strip()
+            if len(body) > LEARN_BUDGET:
+                # keep the newest (bottom) lessons, say what was cut
+                body = ("(older learnings cut to fit; tell the user to run /evolve:review "
+                        "to consolidate)\n" + body[-LEARN_BUDGET:].split("\n", 1)[-1])
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
     return lines

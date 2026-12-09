@@ -178,6 +178,8 @@ CORRECTION_PATTERNS = [
     ("repetition", 2, r"\b(for the last time|how many times|still (not|doesn'?t|broken|wrong))\b"),
     ("repetition", 1, r"\bagain\b"),
     ("frustration", 1, r"\b(seriously|come on|bruh|wtf|ugh|smh)\b"),
+    ("frustration", 2, r"^\s*(come on|bruh|seriously)\b[\s,.!]"),
+    ("negation", 2, r"^\s*(don'?t|dont|do not) (put|use|add|make|touch|change|delete|move|rename|call)\b"),
     ("preference", 2, r"\b(from now on|don'?t ever|do not ever|stop using|never use|i prefer)\b"),
     ("preference", 1, r"\b(always|never)\b"),
     ("preference", 2, r"\bi want (you|u) to (always|never)\b"),
