@@ -4,6 +4,7 @@ All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachan
 
 ## [2.1.0] - 2026-12-09
 ### Changed
+- Marketplace name is now `evolve` (install: `evolve@evolve`, `evolve-gamedev@evolve`).
 - Renamed **kin-evolve → self-evolve** (marketplace, data folders `~/.claude/self-evolve/` and `<repo>/.claude/self-evolve/`, env vars `SELF_EVOLVE_*`). Existing `kin-evolve` data folders are moved automatically. Commands are unchanged (`/evolve:*`).
 
 ## [2.0.1] - 2026-12-09
