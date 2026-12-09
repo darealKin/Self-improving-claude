@@ -2,6 +2,17 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.7.0] - 2026-12-09
+### Added
+- **Team mode** (`/evolve:team`): share a project's learnings with your team through a shared repo. Teammates' learnings arrive as proposals you approve.
+- **Export / import** packs of learned skills and rules. Packs are checked for secrets and only `.md` files are allowed.
+- **Dashboard** (`/evolve:dashboard`): a local page showing friction over time, skill scores and critic results.
+- **Automatic skill scoring**: skills that keep getting followed by friction show up as hurting, and the rest as helping.
+- Pressing Esc to interrupt Claude now counts as friction it learns from.
+### Changed
+- The friction detector is more accurate (F1 0.98 on tuning data, 0.90 on held-out data). It no longer gets tripped by long specs, quoted text or a casual "fix it".
+- GitHub's language bar no longer lists the bundled gamedev skills as Luau.
+
 ## [2.6.0] - 2026-12-09
 ### Fixed
 - Works on Windows: hooks and commands now find Python as `python3`, `python` or `py`. Before this, the plugin could silently do nothing on Windows.
