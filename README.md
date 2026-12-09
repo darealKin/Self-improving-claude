@@ -1,5 +1,7 @@
 # kin-evolve 🧬
 
+**Author:** [darealKin](https://github.com/darealKin)
+
 A Claude Code plugin that makes Claude **learn from your sessions and get better over time**, without ever changing anything behind your back.
 
 It merges the best ideas from 8 open-source self-improving plugins (see [CREDITS.md](CREDITS.md) and [research/COMPARISON.md](research/COMPARISON.md)) into one light plugin: **pure Python 3 stdlib, no services, no network, hooks run in ~35 ms.**
@@ -20,10 +22,10 @@ It merges the best ideas from 8 open-source self-improving plugins (see [CREDITS
 ## Install
 
 ```text
-/plugin marketplace add darealKin/Self-improving-claude
+/plugin marketplace add darealKin/kin-evolve
 /plugin install evolve@kin-evolve
+/evolve:backfill          # optional: learn from your past chats too
 ```
-(If the repo is renamed to `kin-evolve`: `/plugin marketplace add darealKin/kin-evolve`.)
 
 Local dev: `claude --plugin-dir /path/to/this/repo`
 
@@ -41,6 +43,11 @@ Requires `python3` (3.8+) on PATH. Nothing else.
 | `/evolve:stats [days]` | Counts, trends, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest (saved to `~/.claude/kin-evolve/digests/`) — schedule with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
+| `/evolve:backfill [days] [here]` | Import corrections/errors from **past chats** (before install). Safe to re-run |
+
+## Does memory carry between chats?
+
+Yes. Approved learnings live in files Claude Code loads every session: `learnings.md` (injected at SessionStart), `.claude/rules/*.md`, skills and CLAUDE.md. Chats from **before** install are picked up with `/evolve:backfill` (reads `~/.claude/projects/*/*.jsonl` locally). Note: cloud sessions start in a fresh container, so global `~/.claude` learnings only persist on your own machine; project learnings in `<repo>/.claude/` persist anywhere once committed.
 
 ## Hooks
 
@@ -67,9 +74,9 @@ Add `.claude/kin-evolve/events.jsonl` to your project's `.gitignore` if you don'
 ## Develop
 
 ```bash
-python3 -m pytest -q tests     # 35 tests, incl. "<1 s per hook" check
+python3 -m pytest -q tests     # 36 tests, incl. "<1 s per hook" check
 claude plugin validate .
 ```
 
 ## Credits
-Built on ideas (and rewritten code) from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT.
+Built on ideas (and rewritten code) from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT © darealKin.

@@ -15,6 +15,7 @@
   evolve.py critic --score N --task T [--lesson L] [--cwd D] < json details
   evolve.py stats [--days N] [--cwd D]
   evolve.py paths [--cwd D]              where everything lives
+  evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
 
@@ -65,6 +66,11 @@ def main(argv=None) -> int:
     s.add_argument("--lesson", default="")
     s.add_argument("--cwd", default=os.getcwd())
 
+    s = sub.add_parser("backfill")
+    s.add_argument("--days", type=int, default=30)
+    s.add_argument("--here", action="store_true", help="only this project")
+    s.add_argument("--cwd", default=os.getcwd())
+
     a = ap.parse_args(argv)
     try:
         if a.cmd == "pending":
@@ -110,6 +116,8 @@ def main(argv=None) -> int:
             print("logged")
         elif a.cmd == "stats":
             j(core.stats(a.cwd, a.days))
+        elif a.cmd == "backfill":
+            j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
             j({"global": str(core.global_home()),
                "project": str(core.project_home(a.cwd)) if core.project_home(a.cwd) else None,
