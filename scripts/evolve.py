@@ -101,6 +101,8 @@ def main(argv=None) -> int:
     s.add_argument("--dir", required=True)
     s.add_argument("--member", required=True)
     s.add_argument("--cwd", default=os.getcwd())
+    s = sub.add_parser("lessons")
+    s.add_argument("--cwd", default=os.getcwd())
     s = sub.add_parser("auto")
     s.add_argument("state", nargs="?", choices=["on", "off", "status"], default="status")
     s = sub.add_parser("backfill")
@@ -190,6 +192,8 @@ def main(argv=None) -> int:
         elif a.cmd == "team":
             fn = core.team_publish if a.action == "publish" else core.team_pull
             j(fn(a.dir, a.cwd, a.member))
+        elif a.cmd == "lessons":
+            j({"usage": core.lesson_usage(a.cwd), "similar": core.similar_lessons(a.cwd)})
         elif a.cmd == "auto":
             if a.state != "status":
                 core.set_setting("auto", a.state == "on")

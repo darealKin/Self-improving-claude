@@ -1305,3 +1305,91 @@ The user lets you run self-evolve commands on your own judgement, without asking
 - /evolve:review about once a week, or when skills look bloated or conflicting.
 - /evolve:next after a session that had a lot of friction.
 Never apply, reject or undo proposals without the user's approval. Keep it short: say in one line what you ran and why. Don't interrupt urgent work for it."""
+
+
+# ---------- lesson IDs + citations (idea from johantor/brain, Apache-2.0) ----------
+# Bullets in learnings.md get stable IDs: G<n> global, P<n> project. Claude cites
+# "(G3)" when a lesson changes what it does; citations show which lessons earn their keep.
+_BULLET = re.compile(r"^(\s*[-*]\s+)(\[([GP])(\d+)\]\s*)?(.*\S)\s*$")
+CITE_RE = re.compile(r"\(([GP]\d+)\)")
+
+
+def ensure_lesson_ids(path: Path, scope: str) -> str:
+    """Give every top-level bullet an ID (in place). Returns the new text."""
+    if not path.exists():
+        return ""
+    pre = "G" if scope == "global" else "P"
+    with locked(path):
+        text = path.read_text(encoding="utf-8")
+        lines = text.split("\n")
+        ids = [int(m.group(4)) for m in map(_BULLET.match, lines) if m and m.group(3) == pre]
+        nxt = max(ids, default=0) + 1
+        changed = False
+        for i, ln in enumerate(lines):
+            m = _BULLET.match(ln)
+            if m and not m.group(2) and not ln.startswith((" ", "\t")):
+                lines[i] = f"{m.group(1)}[{pre}{nxt}] {m.group(5)}"
+                nxt += 1
+                changed = True
+        if changed:
+            text = "\n".join(lines)
+            path.write_text(text, encoding="utf-8")
+    return text
+
+
+def lessons(cwd: str | None) -> list[dict]:
+    out = []
+    for scope in ("global", "project"):
+        if scope == "project" and not project_home(cwd):
+            continue
+        f = store_for(scope, cwd) / "learnings.md"
+        if f.exists():
+            for ln in f.read_text(encoding="utf-8").split("\n"):
+                m = _BULLET.match(ln)
+                if m and m.group(2):
+                    out.append({"id": m.group(3) + m.group(4), "scope": scope, "text": m.group(5)})
+    return out
+
+
+def log_citations(text: str, session: str | None) -> list[str]:
+    """Record lesson IDs cited in an assistant message (once per session per ID)."""
+    ids = sorted(set(CITE_RE.findall(text or "")))
+    if not ids:
+        return []
+    p = global_home() / "lesson-cites.jsonl"
+    seen = {(r.get("id"), r.get("session")) for r in read_jsonl(p)} if session else set()
+    new = [i for i in ids if (i, session) not in seen]
+    for i in new:
+        append_jsonl(p, {"ts": now(), "id": i, "session": session})
+    return new
+
+
+def lesson_usage(cwd: str | None) -> list[dict]:
+    cites: dict[str, list] = {}
+    for r in read_jsonl(global_home() / "lesson-cites.jsonl"):
+        cites.setdefault(r.get("id"), []).append(r.get("ts", 0))
+    out = []
+    for les in lessons(cwd):
+        ts = cites.get(les["id"], [])
+        out.append({**les, "cites": len(ts), "last_cited": max(ts) if ts else None})
+    return sorted(out, key=lambda x: -x["cites"])
+
+
+def _words(t: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9_.]{3,}", t.lower())} - {"the", "and", "use", "for", "not", "with", "when", "don't", "dont"}
+
+
+def similar_lessons(cwd: str | None, threshold: float = 0.5) -> list[dict]:
+    """Pairs of lessons that probably say the same thing (word Jaccard)."""
+    ls = lessons(cwd)
+    out = []
+    for i, a in enumerate(ls):
+        wa = _words(a["text"])
+        for b in ls[i + 1:]:
+            wb = _words(b["text"])
+            if wa and wb:
+                j = len(wa & wb) / len(wa | wb)
+                if j >= threshold:
+                    out.append({"a": a["id"], "b": b["id"], "score": round(j, 2),
+                                "a_text": a["text"], "b_text": b["text"]})
+    return sorted(out, key=lambda x: -x["score"])
