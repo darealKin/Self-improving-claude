@@ -1,6 +1,6 @@
 ---
 name: roblox-learned
-description: Lessons kin-evolve learned from Kin's real Roblox/Luau sessions (overrides roblox-luau defaults). Use for any Roblox, Luau, Studio, DataStore, RemoteEvent or UI task.
+description: Lessons kin-evolve learned from Kin's real Roblox/Luau sessions (overrides roblox-kin defaults). Use for any Roblox, Luau, Studio, DataStore, RemoteEvent or UI task.
 ---
 
 # Roblox lessons learned

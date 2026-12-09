@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "kin-evolve self-improving plugin for Claude Code",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "evolve",
       "source": "./",
       "description": "Learns from your sessions with approval, snapshots/undo, critic and a Roblox/Luau skill pack.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "category": "productivity",
       "author": {
         "name": "darealKin"

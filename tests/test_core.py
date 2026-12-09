@@ -108,3 +108,19 @@ def test_stats(iso):
     assert st["events"]["correction"] == 1 and st["roblox_events"] == 1
     assert st["repeated_errors"] == 1
     json.dumps(st)
+
+
+def test_insights(iso):
+    cwd = str(iso["proj"])
+    for _ in range(3):
+        core.log_event(cwd, "tool_error", fingerprint="abc", error="DataStore 502", roblox=True)
+    core.log_event(cwd, "correction", categories=["negation", "repetition"])
+    core.append_jsonl(core.global_home() / "critic.jsonl",
+                      {"ts": core.now(), "score": 6, "task": "t", "lesson": "pcall it",
+                       "details": json.dumps({"scores": {"safety": 3, "quality": 8}})})
+    ins = core.insights(cwd)
+    assert ins["still_failing"][0]["count"] == 3 and ins["still_failing"][0]["after_last_apply"]
+    assert ins["critic_weakest"][0]["dimension"] == "safety"
+    assert ins["correction_categories"]["negation"] == 1
+    assert ins["roblox_share"] == 0.75
+    json.dumps(ins)

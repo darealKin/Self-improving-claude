@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
@@ -479,3 +479,66 @@ def backfill(days: int = 30, cwd_filter: str | None = None) -> dict:
             seen.add(key)
     save_json(seen_p, sorted(seen))
     return added
+
+
+# ---------------------------------------------------------------- insights ("what to improve next")
+
+
+def insights(cwd: str | None, days: int = 14) -> dict:
+    """Cheap, deterministic signals the advisor agent reasons over."""
+    t = now() - days * 86400
+    ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t]
+    # repeated errors that still happen = no rule fixed them yet
+    fp: dict[str, dict] = {}
+    for e in ev:
+        if e.get("fingerprint"):
+            r = fp.setdefault(e["fingerprint"], {"count": 0, "sample": "", "tool": e.get("tool"),
+                                                 "last": 0, "roblox": False})
+            r["count"] += 1
+            r["sample"] = (e.get("error") or "")[:200]
+            r["last"] = max(r["last"], e["ts"])
+            r["roblox"] = r["roblox"] or bool(e.get("roblox"))
+    applied_ts = max([p.get("applied", 0) for p in load_json(proposals_path(), [])
+                      if p["status"] == "applied"] or [0])
+    still_failing = sorted(
+        [{"fingerprint": k, **v, "after_last_apply": v["last"] > applied_ts}
+         for k, v in fp.items() if v["count"] >= 2], key=lambda x: -x["count"])[:10]
+    # correction categories trend
+    cats: dict[str, int] = {}
+    for e in ev:
+        if e["kind"] == "correction":
+            for c in e.get("categories", []):
+                cats[c] = cats.get(c, 0) + 1
+    # critic: weakest dimensions
+    crit = [c for c in read_jsonl(global_home() / "critic.jsonl") if c.get("ts", 0) >= t]
+    dims: dict[str, list] = {}
+    for c in crit:
+        try:
+            sc = json.loads(c.get("details") or "{}").get("scores", {})
+        except (json.JSONDecodeError, AttributeError):
+            sc = {}
+        for k, v in sc.items():
+            if isinstance(v, (int, float)):
+                dims.setdefault(k, []).append(v)
+    weakest = sorted(({"dimension": k, "avg": round(sum(v) / len(v), 1), "n": len(v)}
+                      for k, v in dims.items()), key=lambda x: x["avg"])[:3]
+    rejected = [{"kind": p["kind"], "why": p.get("why", ""), "reason": p["reason"][:120]}
+                for p in load_json(proposals_path(), [])
+                if p["status"] == "rejected" and p.get("created", 0) >= t]
+    scores = skill_scores()
+    return {
+        "days": days,
+        "friction_total": sum(1 for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")),
+        "roblox_share": round(sum(1 for e in ev if e.get("roblox")) / len(ev), 2) if ev else 0,
+        "still_failing": still_failing,
+        "correction_categories": dict(sorted(cats.items(), key=lambda x: -x[1])),
+        "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
+        "critic_weakest": weakest,
+        "critic_lessons": [c["lesson"] for c in crit[-5:] if c.get("lesson")],
+        "rejected_recently": rejected[-10:],
+        "unused_skills": [s["path"] for s in scores if s["uses"] == 0 and s["age_days"] > 7][:10],
+        "pending_proposals": len(list_proposals("pending")),
+        "unprocessed_events": len(pending_events(cwd)),
+        "last_next": (global_home() / "next.md").read_text(encoding="utf-8")[:1500]
+        if (global_home() / "next.md").exists() else "",
+    }

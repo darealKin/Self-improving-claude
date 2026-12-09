@@ -106,6 +106,11 @@ def on_session_start(d: dict) -> None:
             body = f.read_text(encoding="utf-8")[:2000].strip()
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
+    nxt = core.global_home() / "next.md"
+    if nxt.exists():
+        top = nxt.read_text(encoding="utf-8")[:600].strip()
+        if top:
+            lines.append(f"[kin-evolve: what to improve next]\n{top}")
     n, props = _pending_count(cwd)
     if props:
         lines.append(f"kin-evolve: {props} learning proposals await approval (/evolve:approve).")
