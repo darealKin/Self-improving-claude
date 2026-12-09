@@ -133,8 +133,7 @@ def _spawn_update_check() -> None:
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
 
 
-def on_session_start(d: dict) -> None:
-    cwd = d.get("cwd")
+def _learnings(cwd) -> list:
     lines = []
     for scope in ("global", "project"):
         f = core.store_for(scope, cwd) / "learnings.md"
@@ -144,6 +143,20 @@ def on_session_start(d: dict) -> None:
             body = f.read_text(encoding="utf-8")[:2000].strip()
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
+    return lines
+
+
+def on_subagent_start(d: dict) -> None:
+    """Subagents start blank: give them the same learnings (idea from johantor/brain)."""
+    lines = _learnings(d.get("cwd"))
+    if lines:
+        _out({"hookSpecificOutput": {"hookEventName": "SubagentStart",
+                                     "additionalContext": "\n\n".join(lines)}})
+
+
+def on_session_start(d: dict) -> None:
+    cwd = d.get("cwd")
+    lines = _learnings(cwd)
     if core.get_settings().get("auto"):
         lines.append(core.AUTO_GUIDE)
     nxt = core.global_home() / "next.md"
@@ -179,6 +192,7 @@ HANDLERS = {
     "stop": on_stop,
     "session-end": on_session_end,
     "session-start": on_session_start,
+    "subagent-start": on_subagent_start,
 }
 
 

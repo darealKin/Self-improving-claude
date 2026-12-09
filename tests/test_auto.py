@@ -46,3 +46,11 @@ def test_session_start_includes_guide_only_when_on(iso):
     core.set_setting("auto", True)
     out = _hook("session-start", {"cwd": str(iso["proj"])})
     assert "auto mode is ON" in out["hookSpecificOutput"]["additionalContext"]
+
+
+def test_subagent_gets_learnings(iso):
+    core.global_home().mkdir(parents=True, exist_ok=True)
+    (core.global_home() / "learnings.md").write_text("- use task.wait\n")
+    out = _hook("subagent-start", {"cwd": str(iso["proj"])})
+    ho = out["hookSpecificOutput"]
+    assert ho["hookEventName"] == "SubagentStart" and "task.wait" in ho["additionalContext"]

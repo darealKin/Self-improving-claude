@@ -283,7 +283,32 @@ def events_path(cwd: str | None) -> Path:
 LOG_GITIGNORE = "# self-evolve: raw logs stay local (may contain prompt text)\nevents.jsonl\nstate.json\n"
 
 
+# Redact before anything touches disk (idea from johantor/brain, Apache-2.0).
+_SCRUB = [
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)", "<secret>"),
+    (r"_\|WARNING:-DO-NOT-SHARE-THIS\S*", "<secret>"),
+    (r"\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]{20,}", "<secret>"),
+    (r"\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}", "<secret>"),
+    (r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", "<secret>"),
+    (r"\bxox[abprs]-[A-Za-z0-9-]{10,}", "<secret>"),
+    (r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}", "<secret>"),
+    (r"(?i)\b(password|passwd|secret|token|api[_-]?key|access[_-]?key|x-api-key)(\s*[:=]\s*)\S+", r"\1\2<secret>"),
+    (r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "<email>"),
+]
+_SCRUB_RES = [(re.compile(p), r) for p, r in _SCRUB]
+
+
+def scrub(text):
+    """Strip secrets and e-mail addresses from captured text."""
+    if not isinstance(text, str):
+        return text
+    for rx, rep in _SCRUB_RES:
+        text = rx.sub(rep, text)
+    return text
+
+
 def log_event(cwd: str | None, kind: str, **data) -> dict:
+    data = {k: scrub(v) for k, v in data.items()}
     rec = {"ts": now(), "kind": kind, **data}
     path = events_path(cwd)
     append_jsonl(path, rec)
