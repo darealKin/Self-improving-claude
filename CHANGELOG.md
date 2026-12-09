@@ -2,6 +2,14 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.11.0] - 2026-12-09
+### Changed
+- **Auto mode now auto-approves.** With `/evolve:auto on`, your own learnings are applied by themselves at the end of each turn, and Claude tells you what changed. `/evolve:undo` reverts any of them.
+- These still wait for your manual approval:
+  - learnings from teammates or imported packs
+  - anything that looks like a secret
+  - anything whose file changed since the learning was made
+
 ## [2.10.0] - 2026-12-09
 ### Added
 - **Repeat detection**: when you correct Claude on something a lesson already covers, that lesson gets marked as "broken again".

@@ -1,6 +1,6 @@
 # self-evolve 🧬
 
-![version](https://img.shields.io/badge/version-2.10.0-blue)
+![version](https://img.shields.io/badge/version-2.11.0-blue)
 
 **Make Claude Code improve itself, with you in control.**
 
