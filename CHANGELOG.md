@@ -2,6 +2,11 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.11.1] - 2026-12-09
+### Fixed
+- Windows: `/evolve:approve` and other commands could crash on the ⚠ symbol instead of showing your proposals.
+- Windows: importing the same pack twice no longer creates duplicate proposals (line-ending mismatch).
+
 ## [2.11.0] - 2026-12-09
 ### Changed
 - **Auto mode now auto-approves.** With `/evolve:auto on`, your own learnings are applied by themselves at the end of each turn, and Claude tells you what changed. `/evolve:undo` reverts any of them.

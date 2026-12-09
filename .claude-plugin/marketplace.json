@@ -5,15 +5,15 @@
     "url": "https://github.com/darealKin"
   },
   "metadata": {
-    "description": "self-evolve self-improving plugin for Claude Code (v2.11.0)",
-    "version": "2.11.0"
+    "description": "self-evolve self-improving plugin for Claude Code (v2.11.1)",
+    "version": "2.11.1"
   },
   "plugins": [
     {
       "name": "evolve",
       "source": "./",
-      "description": "Claude improves itself: captures corrections and errors, learns preferences/rules/skills you approve, snapshots + undo, self-critic, self-reflection. (v2.11.0)",
-      "version": "2.11.0",
+      "description": "Claude improves itself: captures corrections and errors, learns preferences/rules/skills you approve, snapshots + undo, self-critic, self-reflection. (v2.11.1)",
+      "version": "2.11.1",
       "category": "productivity",
       "author": {
         "name": "darealKin"
@@ -22,8 +22,8 @@
     {
       "name": "evolve-gamedev",
       "source": "./plugins/evolve-gamedev",
-      "description": "Optional: Roblox + game-dev skill pack (Apache-2.0, from awesome-gamedev-agent-skills). (v2.11.0)",
-      "version": "2.11.0",
+      "description": "Optional: Roblox + game-dev skill pack (Apache-2.0, from awesome-gamedev-agent-skills). (v2.11.1)",
+      "version": "2.11.1",
       "author": {
         "name": "darealKin"
       },

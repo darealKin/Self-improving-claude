@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "2.11.0"
+VERSION = "2.11.1"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
