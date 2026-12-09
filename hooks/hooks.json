@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \\\"${CLAUDE_PLUGIN_ROOT}/scripts/skill_filter.sh\\\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/skill_filter.sh\"",
             "timeout": 5
           }
         ]
