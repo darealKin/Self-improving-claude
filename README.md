@@ -60,6 +60,7 @@ Needs `python3` (3.8+) on PATH.
 | `/evolve:stats [days]` | Counts, domains, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
+| `/evolve:doctor` | Health check: python, data folders, hooks, capture working |
 
 ## Does memory carry between chats?
 Yes. Approved learnings live in files Claude Code loads every session: `learnings.md` and the latest `/evolve:next` (injected at SessionStart), `.claude/rules/*.md`, skills and CLAUDE.md. Older chats are picked up with `/evolve:backfill`, which reads `~/.claude/projects/*/*.jsonl` locally. In cloud sessions the container is fresh each time, so commit project learnings (`<repo>/.claude/`) if you want them there.

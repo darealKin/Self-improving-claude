@@ -39,3 +39,9 @@ def test_plugin_manifests_consistent():
         assert pj["name"] == p["name"] and pj["version"] == p["version"]
     # core plugin must stay generic: no personal or domain-specific skills bundled
     assert [d.name for d in (root / "skills").iterdir()] == ["evolve"]
+
+
+def test_doctor(iso):
+    r = cli("doctor", "--cwd", str(iso["proj"]))
+    assert r.returncode == 0, r.stdout
+    assert "OK   hooks.json valid" in r.stdout and "FAIL" not in r.stdout

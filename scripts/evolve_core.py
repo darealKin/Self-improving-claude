@@ -599,3 +599,54 @@ def insights(cwd: str | None, days: int = 14) -> dict:
         "last_next": (global_home() / "next.md").read_text(encoding="utf-8")[:1500]
         if (global_home() / "next.md").exists() else "",
     }
+
+
+# ---------------------------------------------------------------- doctor
+
+
+def doctor(cwd: str | None, plugin_root: str | None = None) -> list[dict]:
+    """Health checks. Each: {check, ok, detail}."""
+    import sys
+    import tempfile
+    out = []
+
+    def add(check: str, ok: bool, detail: str = "") -> None:
+        out.append({"check": check, "ok": bool(ok), "detail": detail})
+
+    add("python >= 3.8", sys.version_info >= (3, 8), sys.version.split()[0])
+    for label, d in (("global store writable", global_home()),
+                     ("project store writable", project_home(cwd))):
+        if d is None:
+            add(label, True, "no project (home or root dir)")
+            continue
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=d):
+                pass
+            add(label, True, str(d))
+        except OSError as e:
+            add(label, False, f"{d}: {e}")
+    root = Path(plugin_root or Path(__file__).resolve().parents[1])
+    hj = root / "hooks" / "hooks.json"
+    try:
+        events = sorted(json.loads(hj.read_text(encoding="utf-8"))["hooks"])
+        add("hooks.json valid", True, ", ".join(events))
+    except (OSError, json.JSONDecodeError, KeyError) as e:
+        add("hooks.json valid", False, str(e))
+    bad = []
+    for name in ("proposals.json", "skills.json"):
+        p = global_home() / name
+        if p.exists():
+            try:
+                json.loads(p.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                bad.append(name)
+    add("data files readable", not bad, ", ".join(bad) or "ok")
+    ev = read_jsonl(events_path(cwd))
+    last = max((e.get("ts", 0) for e in ev), default=0)
+    add("hooks capturing", True,
+        f"{len(ev)} events, last {round((now() - last) / 3600, 1)} h ago" if last else
+        "no events yet (normal right after install)")
+    add("capture enabled", not os.environ.get("SELF_EVOLVE_DISABLE"),
+        "SELF_EVOLVE_DISABLE is set" if os.environ.get("SELF_EVOLVE_DISABLE") else "on")
+    return out

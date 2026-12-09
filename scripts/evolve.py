@@ -16,6 +16,7 @@
   evolve.py stats [--days N] [--cwd D]
   evolve.py paths [--cwd D]              where everything lives
   evolve.py insights [--days N] [--cwd D] signals for "what to improve next"
+  evolve.py doctor [--cwd D]             health checks (exit 1 if any fail)
   evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
@@ -70,6 +71,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("insights")
     s.add_argument("--days", type=int, default=14)
     s.add_argument("--cwd", default=os.getcwd())
+    sub.add_parser("doctor").add_argument("--cwd", default=os.getcwd())
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--here", action="store_true", help="only this project")
@@ -122,6 +124,11 @@ def main(argv=None) -> int:
             j(core.stats(a.cwd, a.days))
         elif a.cmd == "insights":
             j(core.insights(a.cwd, a.days))
+        elif a.cmd == "doctor":
+            res = core.doctor(a.cwd)
+            for r in res:
+                print(f"{'OK  ' if r['ok'] else 'FAIL'} {r['check']}: {r['detail']}")
+            return 0 if all(r["ok"] for r in res) else 1
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
