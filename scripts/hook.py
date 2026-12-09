@@ -96,7 +96,30 @@ def _pending_count(cwd) -> tuple[int, int]:
     return len(ev), len(core.list_proposals("pending"))
 
 
+def _last_assistant_text(d: dict) -> str:
+    if d.get("last_assistant_message"):
+        return str(d["last_assistant_message"])
+    tp = d.get("transcript_path")
+    if not tp or not os.path.isfile(tp):
+        return ""
+    with open(tp, "rb") as fh:  # tail only: hooks must stay fast on huge transcripts
+        fh.seek(max(0, os.path.getsize(tp) - 65536))
+        tail = fh.read().decode("utf-8", "replace").split("\n")[1:]
+    out = []
+    for ln in tail:
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if r.get("type") == "assistant":
+            for c in (r.get("message") or {}).get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "text":
+                    out.append(c.get("text", ""))
+    return "\n".join(out)
+
+
 def on_stop(d: dict) -> None:
+    core.log_citations(_last_assistant_text(d), d.get("session_id"))
     if d.get("stop_hook_active"):
         return
     n, props = _pending_count(d.get("cwd"))
@@ -143,13 +166,16 @@ def _learnings(cwd) -> list:
         if scope == "project" and not core.project_home(cwd):
             continue
         if f.exists():
-            body = f.read_text(encoding="utf-8").strip()
+            body = core.ensure_lesson_ids(f, scope).strip()
             if len(body) > LEARN_BUDGET:
                 # keep the newest (bottom) lessons, say what was cut
                 body = ("(older learnings cut to fit; tell the user to run /evolve:review "
                         "to consolidate)\n" + body[-LEARN_BUDGET:].split("\n", 1)[-1])
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
+    if lines:
+        lines.append("When one of these lessons changes what you do, cite its ID like (G3) "
+                     "in your reply, once. Don't cite lessons you didn't actually use.")
     return lines
 
 
