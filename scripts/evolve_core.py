@@ -986,3 +986,21 @@ def exportable_files(cwd: str | None, include_global: bool = True) -> list[tuple
         if (store / "learnings.md").is_file():
             out.append((store / "learnings.md", f"{scope}/learnings.md"))
     return out
+
+
+SECRET_PATTERNS = [
+    ("private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    ("GitHub token", r"\b(ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}"),
+    ("Anthropic/OpenAI key", r"\bsk-(ant-)?[A-Za-z0-9_\-]{20,}"),
+    ("AWS key", r"\bAKIA[0-9A-Z]{16}\b"),
+    ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
+    ("Roblox cookie", r"_\|WARNING:-DO-NOT-SHARE-THIS"),
+    ("Roblox Open Cloud key", r"\b(x-api-key|ROBLOX_API_KEY|OPEN_CLOUD_KEY)\s*[:=]\s*\S{20,}"),
+    ("generic secret", r"(?i)\b(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+=]{16,}"),
+]
+_SECRET_RES = [(n, re.compile(p)) for n, p in SECRET_PATTERNS]
+
+
+def scan_secrets(text: str) -> list[str]:
+    """Names of secret kinds found in text (empty = clean)."""
+    return [name for name, rx in _SECRET_RES if rx.search(text)]
