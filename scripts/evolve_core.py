@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
@@ -416,3 +416,66 @@ def stats(cwd: str | None, days: int = 7) -> dict:
         "snapshots": len(list_snapshots()),
         "critic": [e for e in read_jsonl(global_home() / "critic.jsonl") if e.get("ts", 0) >= t],
     }
+
+
+# ---------------------------------------------------------------- backfill (past chats)
+
+
+def transcripts_root() -> Path:
+    env = os.environ.get("KIN_EVOLVE_TRANSCRIPTS")
+    return Path(env) if env else Path.home() / ".claude" / "projects"
+
+
+def _user_text(rec: dict) -> str:
+    msg = rec.get("message") or {}
+    c = msg.get("content")
+    if isinstance(c, str):
+        return c
+    if isinstance(c, list):  # skip tool_result blocks, keep typed text
+        return "\n".join(b.get("text", "") for b in c
+                         if isinstance(b, dict) and b.get("type") == "text")
+    return ""
+
+
+def backfill(days: int = 30, cwd_filter: str | None = None) -> dict:
+    """Scan past Claude Code transcripts (~/.claude/projects/*/*.jsonl) for
+    corrections and tool errors, so learning from chats before install carries over.
+    Idempotent: remembers which (session, uuid) pairs were already imported."""
+    root = transcripts_root()
+    seen_p = global_home() / "backfill_seen.json"
+    seen = set(load_json(seen_p, []))
+    cutoff = now() - days * 86400
+    added = {"correction": 0, "tool_error": 0, "files": 0}
+    for f in sorted(root.glob("*/*.jsonl")) if root.exists() else []:
+        if f.stat().st_mtime < cutoff:
+            continue
+        added["files"] += 1
+        for rec in read_jsonl(f):
+            if rec.get("type") != "user" or rec.get("isSidechain") or rec.get("isMeta"):
+                continue
+            key = f"{rec.get('sessionId')}:{rec.get('uuid')}"
+            if key in seen:
+                continue
+            cwd = rec.get("cwd")
+            if cwd_filter and cwd != cwd_filter:
+                continue
+            text = _user_text(rec)
+            content = (rec.get("message") or {}).get("content")
+            if text and not text.lstrip().startswith(("/", "<")):
+                core_hit = detect_friction(text)
+                if core_hit:
+                    log_event(cwd, "correction", session=rec.get("sessionId"),
+                              text=text[:1000], source="backfill", **core_hit)
+                    added["correction"] += 1
+            if isinstance(content, list):
+                for b in content:
+                    if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error"):
+                        err = b.get("content")
+                        err = err if isinstance(err, str) else json.dumps(err)[:800]
+                        log_event(cwd, "tool_error", session=rec.get("sessionId"),
+                                  error=err[:800], fingerprint=fingerprint(err),
+                                  roblox=is_roblox(err), source="backfill")
+                        added["tool_error"] += 1
+            seen.add(key)
+    save_json(seen_p, sorted(seen))
+    return added

@@ -2,6 +2,13 @@
 
 All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [1.1.0] - 2026-12-09
+### Added
+- `/evolve:backfill` + `evolve.py backfill`: import corrections and tool errors from past Claude Code transcripts so learning from older chats carries over (idempotent).
+- Author info (darealKin) in plugin and marketplace manifests.
+### Changed
+- Repo renamed to `darealKin/kin-evolve`; install line updated.
+
 ## [1.0.0] - 2026-12-09
 ### Added
 - Capture hooks: UserPromptSubmit correction detector, PostToolUse/PostToolUseFailure error + repeat fingerprinting, PreToolUse auto-snapshot of managed files, Stop nudge, SessionStart learnings injection, SessionEnd summary.
