@@ -1033,3 +1033,59 @@ def export_pack(dest: str, cwd: str | None, name: str = "evolve-pack",
         for src, arc in files:
             z.write(src, arc)
     return {"zip": str(out), "files": len(files), "manifest": manifest}
+
+
+def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
+    """Queue every file of a pack as a PROPOSAL (nothing is written until approved).
+
+    scope: where the pack lands — 'project' (this repo's .claude) or 'global' (~/.claude).
+    Rejects packs with unsafe paths (zip-slip), non-text files or secrets."""
+    import zipfile
+    if scope == "project" and not project_home(cwd):
+        raise ValueError("no project here; use scope=global")
+    base = (Path(cwd) / ".claude") if scope == "project" else Path.home() / ".claude"
+    store = store_for(scope, cwd)
+    queued, skipped = [], []
+    with zipfile.ZipFile(zip_path) as z:
+        try:
+            manifest = json.loads(z.read("manifest.json"))
+        except KeyError:
+            raise ValueError("not a self-evolve pack (no manifest.json)")
+        if not str(manifest.get("format", "")).startswith("self-evolve-pack/"):
+            raise ValueError("unknown pack format")
+        for arc in manifest.get("files", []):
+            parts = arc.split("/")
+            if ".." in parts or arc.startswith("/") or "\\" in arc or len(parts) < 2 \
+                    or parts[0] not in ("global", "project"):
+                skipped.append(f"{arc}: unsafe path")
+                continue
+            try:
+                text = z.read(arc).decode("utf-8")
+            except (KeyError, UnicodeDecodeError):
+                skipped.append(f"{arc}: missing or not text")
+                continue
+            if scan_secrets(text):
+                skipped.append(f"{arc}: looks like it contains a secret")
+                continue
+            rest = parts[1:]
+            reason = f"import pack '{manifest.get('name', '?')}' ({arc})"
+            if rest == ["learnings.md"]:
+                target = store / "learnings.md"
+                have = target.read_text(encoding="utf-8") if target.exists() else ""
+                new = [l for l in text.splitlines() if l.strip() and l not in have]
+                if not new:
+                    skipped.append(f"{arc}: nothing new")
+                    continue
+                p = add_proposal(str(target), "\n".join(new), "preference", scope, reason, mode="append")
+            elif rest[0] in ("skills", "rules") and len(rest) >= 2:
+                target = base.joinpath(*rest)
+                if target.exists() and target.read_text(encoding="utf-8") == text:
+                    skipped.append(f"{arc}: already identical")
+                    continue
+                kind = "skill" if rest[0] == "skills" else "rule"
+                p = add_proposal(str(target), text, kind, scope, reason)
+            else:
+                skipped.append(f"{arc}: unknown location")
+                continue
+            queued.append(p["id"])
+    return {"queued": queued, "skipped": skipped, "pack": manifest.get("name")}
