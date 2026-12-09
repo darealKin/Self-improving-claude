@@ -63,6 +63,8 @@ Needs Python 3.8+ (`python3`, `python` or `py` all work). On Windows, also Git f
 | `/evolve:stats [days]` | Counts, domains, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
+| `/evolve:export [project] [name]` | Zip your learned skills/rules/learnings to share with your team (refuses if it finds secrets) |
+| `/evolve:import <zip> [global]` | Import a teammate's pack, every file becomes a proposal you approve (`.md` only, path-safe) |
 | `/evolve:report` | Send the plugin's own errors to the creator as a GitHub issue (preview first, opt-in) |
 | `/evolve:update` | Check for a new version, see what's new, how to update |
 | `/evolve:doctor` | Health check: python, data folders, hooks, capture working |
@@ -119,7 +121,7 @@ Improve the detector: add real messages (label `friction` true/false) to `tests/
 
 
 ```bash
-python3 -m pytest -q tests      # 74 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 78 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
