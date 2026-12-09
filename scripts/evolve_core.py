@@ -156,16 +156,29 @@ def stamp() -> str:
 # ---------------------------------------------------------------- detection
 
 # Each: (category, weight, regex). Weight sums to a score; >= 2 = friction.
+# Polite/neutral phrases that start like a correction but aren't one.
+NOT_FRICTION = re.compile(
+    r"^\s*(no (worries|problem|prob|rush|need|biggie|stress)|never ?mind|nvm)\b", re.I)
+
 CORRECTION_PATTERNS = [
-    ("negation", 2, r"^\s*(no+|nope|nah|wrong|stop)\b"),
+    ("negation", 2, r"^\s*(no+|nope|nah|wrong)\b"),
+    ("negation", 2, r"^\s*stop\s*([.!]|$|(it|that|doing|using|making|deleting|adding|changing)\b)"),
     ("negation", 2, r"\b(that'?s|thats|this is|it'?s|its) (not right|wrong|incorrect|not what)\b"),
     ("negation", 1, r"\b(not that|incorrect|wrong)\b"),
     ("prior_instruction", 2, r"\b(i (said|told you|asked|already said)|you didn'?t|u didn'?t|i meant)\b"),
-    ("questioning", 1, r"\b(why (did|would) (you|u)|you should have|u should have|what are (you|u) doing)\b"),
-    ("explicit_fix", 2, r"\b(undo (that|it)|revert( that| it)?|fix (that|it)|roll ?back)\b"),
-    ("repetition", 2, r"\b(again|for the last time|how many times|still (not|doesn'?t|broken|wrong))\b"),
-    ("frustration", 1, r"\b(seriously|come on|bruh|bro+|wtf|ugh|smh)\b"),
-    ("preference", 2, r"\b(always|never|from now on|don'?t ever|do not ever|stop using|i prefer|i want (you|u) to)\b"),
+    ("questioning", 2, r"\b(why (did|would|is|are) (you|u)\b|you should have|u should have|what are (you|u) doing)"),
+    ("questioning", 2, r"\bwhy (is|are) (the|my) .{0,30}\b(gone|missing|broken|deleted|reset)\b"),
+    ("blame", 2, r"\b(you|u) (ignored|forgot|deleted|removed|broke|skipped|missed)\b"),
+    ("prior_instruction", 2, r"\bdidn'?t i (tell|say|ask)\b|\bdidnt i (tell|say|ask)\b"),
+    ("negation", 2, r"^\s*not (that|this) one\b|\b(that|this) is (incorrect|wrong|not right)\b"),
+    ("not_working", 2, r"\bstill (lagging|crashing|failing|buggy|glitching|resetting)\b"),
+    ("explicit_fix", 2, r"\b(undo (that|it)|revert (that|it|this|the last|back|pls|please)|^\s*revert\b|fix (that|it)|roll ?back)\b"),
+    ("repetition", 2, r"\b(for the last time|how many times|still (not|doesn'?t|broken|wrong))\b"),
+    ("repetition", 1, r"\bagain\b"),
+    ("frustration", 1, r"\b(seriously|come on|bruh|wtf|ugh|smh)\b"),
+    ("preference", 2, r"\b(from now on|don'?t ever|do not ever|stop using|never use|i prefer)\b"),
+    ("preference", 1, r"\b(always|never)\b"),
+    ("preference", 2, r"\bi want (you|u) to (always|never)\b"),
     ("not_working", 2, r"\b(doesn'?t work|dont work|not working|broke|still broken|it errors?|error again)\b"),
 ]
 _COMPILED = [(c, w, re.compile(p, re.I)) for c, w, p in CORRECTION_PATTERNS]
@@ -219,6 +232,8 @@ def detect_friction(text: str) -> dict | None:
     """Return {score, categories, domain} if the prompt looks like a correction."""
     if not text or len(text) > 4000:
         text = (text or "")[:4000]
+    if NOT_FRICTION.search(text):
+        return None
     score = 0
     cats: list[str] = []
     for cat, weight, rx in _COMPILED:

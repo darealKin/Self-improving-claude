@@ -74,7 +74,7 @@ Yes. Approved learnings live in files Claude Code loads every session: `learning
 
 | Event | Does |
 |---|---|
-| UserPromptSubmit | Regex correction detector, logs an event (no LLM) |
+| UserPromptSubmit | Correction detector, logs an event (no LLM). Measured on real-style messages: F1 0.98 on the tuning set, **0.90 on held-out messages** (`python3 scripts/eval_friction.py`) |
 | PostToolUse (Skill / SKILL.md reads) | Counts which learned skills Claude actually uses (a shell pre-check skips ordinary reads) |
 | PostToolUseFailure | Logs failed tool calls (Bash `Exit code N`, etc.) and marks repeats |
 | PreToolUse (Write/Edit) | Snapshots managed rule/skill/CLAUDE.md files before an edit |
@@ -108,6 +108,8 @@ If the plugin itself crashes, the error is saved locally (`~/.claude/self-evolve
 Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get their own `.gitignore` automatically so they are never committed; project `learnings.md` can be committed on purpose.
 
 ## Develop
+Improve the detector: add real messages (label `friction` true/false) to `tests/data/friction_eval.jsonl`, run `python3 scripts/eval_friction.py`, tune the patterns in `evolve_core.py`. Never tune on `friction_holdout.jsonl`.
+
 **Releasing an update** (this is what users get notified about):
 1. `python3 scripts/bump.py X.Y.Z`. This sets the version everywhere (manifests, description tags, badge, GitHub About if `gh` is logged in) and adds a CHANGELOG stub.
 2. Write the `- ` bullets under `## [X.Y.Z]` in `CHANGELOG.md`. Users see these as "What's new".
@@ -117,7 +119,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 
 
 ```bash
-python3 -m pytest -q tests      # 72 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 74 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
