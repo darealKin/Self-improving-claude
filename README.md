@@ -23,7 +23,7 @@ Optional game-dev pack (Roblox Luau, networking, DataStores, economy, UI, physic
 /plugin install evolve-gamedev@evolve
 ```
 
-Needs `python3` (3.8+) on PATH.
+Needs Python 3.8+ (`python3`, `python` or `py` all work, including on Windows).
 
 ## How it works
 
@@ -116,7 +116,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 
 
 ```bash
-python3 -m pytest -q tests      # 52 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 57 tests, incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
