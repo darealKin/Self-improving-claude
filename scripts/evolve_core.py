@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
@@ -191,9 +191,16 @@ def events_path(cwd: str | None) -> Path:
     return store_for("project", cwd) / "events.jsonl"
 
 
+LOG_GITIGNORE = "# kin-evolve: raw logs stay local (may contain prompt text)\nevents.jsonl\nstate.json\n"
+
+
 def log_event(cwd: str | None, kind: str, **data) -> dict:
     rec = {"ts": now(), "kind": kind, **data}
-    append_jsonl(events_path(cwd), rec)
+    path = events_path(cwd)
+    append_jsonl(path, rec)
+    gi = path.parent / ".gitignore"
+    if not gi.exists():  # never let raw logs get committed by accident
+        gi.write_text(LOG_GITIGNORE, encoding="utf-8")
     return rec
 
 

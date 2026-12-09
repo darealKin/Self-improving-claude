@@ -2,6 +2,10 @@
 
 All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.0.1] - 2026-12-09
+### Fixed
+- Raw event logs could be committed by accident: the project store now writes its own `.gitignore` (events.jsonl, state.json) on first log. Removed an accidentally committed test log from the repo.
+
 ## [2.0.0] - 2026-12-09
 ### Changed (breaking)
 - Core plugin is now **generic and public-ready**: no personal or Roblox-specific rules inside. Roblox detection became general **domain tagging** (roblox, unity, godot, unreal, web, python, rust, go, data, devops, plus custom tags via `KIN_EVOLVE_DOMAINS`); events use `domain` instead of `roblox`.
