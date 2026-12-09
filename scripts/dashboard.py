@@ -134,6 +134,12 @@ def render(d: dict) -> str:
     skills = table(["Skill", "Uses", "Helped", "Didn't help", "Score", ""],
                    [[s["name"], s["uses"], s["helped"], s["hurt"], s["score"], "stale" if s["stale"] else ""]
                     for s in d["skills"]], {1, 2, 3, 4}) if d["skills"] else '<div class="empty">No skills used yet</div>'
+    les = d.get("lessons") or []
+    lessons = table(["ID", "Lesson", "Times used"],
+                    [[x["id"], x["text"][:120], x["cites"]] for x in les], {2}) if les else \
+        '<div class="empty">No lessons yet</div>'
+    if d.get("similar"):
+        lessons += f'<p class="sub">{d["similar"]} near-duplicate pair(s): run /evolve:review to merge</p>'
     domains = " ".join(f'<span class="badge">{esc(k)} {v}</span>' for k, v in d["domains"].items()) or "–"
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>self-evolve dashboard</title>
@@ -148,6 +154,7 @@ def render(d: dict) -> str:
   <details><summary>Table view</summary>{kind_table}</details></div>
 </div>
 <div class="card"><h2>Learned skills (scored automatically)</h2>{skills}</div>
+<div class="card"><h2>Lessons (how often Claude cited each)</h2>{lessons}</div>
 </main><div class="tip" role="status"></div><script>{JS}</script></body></html>"""
 
 

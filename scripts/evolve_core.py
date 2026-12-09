@@ -1191,6 +1191,8 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
                    for s in skill_scores()][:12],
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
         "critic_n": len(crit),
+        "lessons": [{k: x[k] for k in ("id", "text", "cites")} for x in lesson_usage(cwd)][:30],
+        "similar": len(similar_lessons(cwd)),
     }
 
 

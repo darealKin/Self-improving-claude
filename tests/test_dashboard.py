@@ -26,3 +26,12 @@ def test_dashboard_with_data_and_escaping(iso, tmp_path):
     h = dashboard.render(d)
     assert "<script>alert(1)</script>" not in h and "&lt;script&gt;" in h
     assert 'data-tip=' in h and "Table view" in h and "prefers-color-scheme:dark" in h
+
+
+def test_dashboard_shows_lessons(iso):
+    import dashboard
+    core.global_home().mkdir(parents=True, exist_ok=True)
+    (core.global_home() / "learnings.md").write_text("- [G1] use task.wait instead of wait\n")
+    core.log_citations("(G1)", "s")
+    html = dashboard.render(core.dashboard_data(str(iso["proj"])))
+    assert "use task.wait" in html and "Times used" in html
