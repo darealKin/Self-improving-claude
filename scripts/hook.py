@@ -29,6 +29,7 @@ def on_prompt(d: dict) -> None:
     if hit:
         core.log_event(d.get("cwd"), "correction", session=d.get("session_id"),
                        text=prompt[:1000], **hit)
+        core.attribute_skill_uses(d.get("session_id"), "hurt")
 
 
 def _err_text(d: dict) -> str:
@@ -59,6 +60,21 @@ def on_tool_failure(d: dict) -> None:
                    session=d.get("session_id"), tool=d.get("tool_name"),
                    command=str(cmd)[:300], error=err[:800], fingerprint=fp,
                    count=seen + 1, domain=core.detect_domain(f"{cmd} {err}"))
+
+
+def on_skill_used(d: dict) -> None:
+    """PostToolUse on Skill/Read: count which learned skills Claude actually loads."""
+    tin = d.get("tool_input") or {}
+    skill = None
+    if d.get("tool_name") == "Skill":
+        name = tin.get("skill") or tin.get("command") or tin.get("name") or ""
+        skill = core.find_skill(str(name), d.get("cwd"))
+    elif d.get("tool_name") == "Read":
+        fp = str(tin.get("file_path") or "")
+        if fp.replace("\\", "/").endswith("/SKILL.md") and "/.claude/skills/" in fp.replace("\\", "/"):
+            skill = Path(fp) if Path(fp).is_file() else None
+    if skill:
+        core.log_skill_use(skill, d.get("session_id"), d.get("tool_name"))
 
 
 def on_pre_tool(d: dict) -> None:
@@ -93,6 +109,7 @@ def on_session_end(d: dict) -> None:
     ev = [e for e in core.pending_events(cwd) if e.get("session") == d.get("session_id")]
     core.log_event(cwd, "session_end", session=d.get("session_id"), reason=d.get("reason"),
                    friction=len(ev))
+    core.attribute_skill_uses(d.get("session_id"), "helped")
 
 
 def _spawn_update_check() -> None:
@@ -143,6 +160,7 @@ HANDLERS = {
     "prompt": on_prompt,
     "post-tool": on_tool_failure,
     "tool-failure": on_tool_failure,
+    "skill-used": on_skill_used,
     "pre-tool": on_pre_tool,
     "stop": on_stop,
     "session-end": on_session_end,

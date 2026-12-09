@@ -45,9 +45,8 @@ description: What it does + WHEN to use it (trigger words). Under 300 chars.
 ## Gotchas
 ```
 
-## Usage tracking (feeds /evolve:review scores)
-When you used a learned skill and it clearly helped: `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py skill-use <path> --helped`.
-If it was loaded but irrelevant/wrong: `skill-use <path>` (no --helped).
+## Usage tracking (automatic)
+Skill loads are counted by a hook (Skill tool or reading a SKILL.md). If the user corrects you within 20 min, that use counts as *hurt*; if the session ends cleanly, *helped*. `/evolve:review` uses these scores. You only need `evolve.py skill-use <path> --helped` to credit a skill by hand.
 
 ## Turning capture off
 `SELF_EVOLVE_DISABLE=1` disables all hooks. Data: `~/.claude/self-evolve/` and `<project>/.claude/self-evolve/` (add the latter to .gitignore if you don't want it committed).

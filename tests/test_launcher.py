@@ -62,4 +62,38 @@ def test_launcher_fast(iso):
 def test_hooks_json_uses_launcher():
     hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
     cmds = [h["command"] for groups in hooks.values() for g in groups for h in g["hooks"]]
-    assert cmds and all("py.sh" in c and "python3" not in c for c in cmds)
+    assert cmds and all(("py.sh" in c or "skill_filter.sh" in c) and "python3" not in c for c in cmds)
+
+
+def test_skill_filter_skips_normal_reads(iso, tmp_path):
+    import time as _t
+    f = ROOT / "scripts" / "skill_filter.sh"
+    normal = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "/x/main.py"}, "cwd": str(iso["proj"])})
+    t = _t.perf_counter()
+    p = subprocess.run([SH, str(f)], input=normal, text=True, capture_output=True)
+    assert p.returncode == 0 and _t.perf_counter() - t < 0.2
+    sk = iso["proj"] / ".claude/skills/a/SKILL.md"
+    sk.parent.mkdir(parents=True)
+    sk.write_text("x")
+    subprocess.run([SH, str(f)], input=json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(sk)},
+                   "cwd": str(iso["proj"]), "session_id": "s"}), text=True, capture_output=True)
+    import evolve_core as core
+    assert str(sk.resolve()) in core.load_json(core.skills_registry(), {})
+
+
+def test_every_hooks_json_command_really_runs(iso):
+    """Run each command string exactly as Claude Code would (bash, CLAUDE_PLUGIN_ROOT set)."""
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("needs bash")
+    hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
+    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(ROOT))
+    payload = json.dumps({"cwd": str(iso["proj"]), "session_id": "s", "prompt": "hi",
+                          "tool_name": "Skill", "tool_input": {"skill": "x"}})
+    for event, groups in hooks.items():
+        for g in groups:
+            for h in g["hooks"]:
+                p = subprocess.run([bash, "-c", h["command"]], input=payload, text=True,
+                                   capture_output=True, env=env, timeout=10)
+                assert p.returncode == 0, f"{event}: {p.stderr}"
+                assert "No such file" not in p.stderr and "not found" not in p.stderr, f"{event}: {p.stderr}"
