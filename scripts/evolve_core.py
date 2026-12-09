@@ -1092,3 +1092,39 @@ def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
                 continue
             queued.append(p["id"])
     return {"queued": queued, "skipped": skipped, "pack": manifest.get("name")}
+
+
+# ---------------------------------------------------------------- dashboard data
+
+
+def dashboard_data(cwd: str | None, days: int = 14) -> dict:
+    """Everything the HTML dashboard shows. Pure data, no rendering."""
+    t0 = now() - days * 86400
+    ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t0]
+    friction = [e for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")]
+    per_day: dict[str, int] = {}
+    for i in range(days):
+        per_day[time.strftime("%Y-%m-%d", time.localtime(now() - (days - 1 - i) * 86400))] = 0
+    for e in friction:
+        d = time.strftime("%Y-%m-%d", time.localtime(e["ts"]))
+        if d in per_day:
+            per_day[d] += 1
+    by_kind: dict[str, int] = {}
+    for e in friction:
+        by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + 1
+    props = load_json(proposals_path(), [])
+    crit = [c for c in read_jsonl(global_home() / "critic.jsonl") if c.get("ts", 0) >= t0]
+    return {
+        "days": days,
+        "generated": time.strftime("%Y-%m-%d %H:%M"),
+        "version": VERSION,
+        "friction_total": len(friction),
+        "per_day": [{"day": k, "count": v} for k, v in per_day.items()],
+        "by_kind": sorted(({"kind": k, "count": v} for k, v in by_kind.items()), key=lambda x: -x["count"]),
+        "domains": _count_domains(ev),
+        "proposals": {s: sum(1 for p in props if p["status"] == s) for s in ("pending", "applied", "rejected")},
+        "skills": [{"name": Path(s["path"]).parent.name, **{k: s[k] for k in ("uses", "helped", "hurt", "score", "stale")}}
+                   for s in skill_scores()][:12],
+        "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,
+        "critic_n": len(crit),
+    }
