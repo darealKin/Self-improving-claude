@@ -16,4 +16,5 @@ def iso(tmp_path, monkeypatch):
     proj.mkdir()
     monkeypatch.setenv("SELF_EVOLVE_HOME", str(home))
     monkeypatch.delenv("SELF_EVOLVE_DISABLE", raising=False)
+    monkeypatch.setenv("SELF_EVOLVE_NO_UPDATE_CHECK", "1")  # tests never hit the network
     return {"home": home, "proj": proj}

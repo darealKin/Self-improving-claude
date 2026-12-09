@@ -62,6 +62,7 @@ Needs `python3` (3.8+) on PATH.
 | `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
 | `/evolve:report` | Send the plugin's own errors to the creator as a GitHub issue (preview first, opt-in) |
+| `/evolve:update` | Check for a new version, see what's new, how to update |
 | `/evolve:doctor` | Health check: python, data folders, hooks, capture working |
 
 ## Does memory carry between chats?
@@ -87,6 +88,10 @@ Hooks never block and always exit 0.
 | `SELF_EVOLVE_DOMAINS='{"blender":"\\bbpy\\b"}'` | Add your own domain tags |
 | `SELF_EVOLVE_HOME` | Move the global store |
 
+## Updates
+- **Auto-update (recommended):** `/plugin` → Marketplaces → `evolve` → enable auto-update. Claude Code updates it at startup.
+- **Otherwise:** once a day the plugin checks GitHub in the background (one plain GET of `plugin.json`, nothing about you is sent). When a newer version exists, the next session tells you what's new and to run `/plugin marketplace update evolve`. `/evolve:update --dismiss` silences that version; `SELF_EVOLVE_NO_UPDATE_CHECK=1` turns checking off.
+
 ## Error reports to the creator
 If the plugin itself crashes, the error is saved locally (`~/.claude/self-evolve/plugin-errors.jsonl`) and the next session suggests `/evolve:report`. That shows you exactly what would be sent: error type, plugin file:line, version, OS and Python. Home paths, emails and long tokens are scrubbed. Nothing is sent until you say yes. It goes to this repo's Issues with the `auto-report` label. Failed commands in **your own** projects are never sent; they only feed `/evolve:learn`.
 
@@ -100,9 +105,11 @@ If the plugin itself crashes, the error is saved locally (`~/.claude/self-evolve
 Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get their own `.gitignore` automatically so they are never committed; project `learnings.md` can be committed on purpose.
 
 ## Develop
+**Releasing an update** (this is what users get notified about): bump `version` in `.claude-plugin/plugin.json`, `plugins/evolve-gamedev/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (all the same), and add a `## [x.y.z]` section with `- ` bullets to `CHANGELOG.md`. Those bullets are what users see as "What's new". Merge to `main`. Users are notified within a day.
+
 
 ```bash
-python3 -m pytest -q tests      # 46 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 51 tests, incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
