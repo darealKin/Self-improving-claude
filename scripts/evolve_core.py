@@ -1199,3 +1199,36 @@ def personal_accuracy() -> dict | None:
     real = sum(1 for r in rows if r["friction"])
     return {"labeled": len(rows), "real": real, "false_alarms": len(rows) - real,
             "precision": round(real / len(rows), 3)}
+
+
+# ---------------------------------------------------------------- team mode (shared folder / git repo)
+
+
+def _member_slug(member: str) -> str:
+    slug = re.sub(r"[^a-z0-9_-]+", "-", member.lower()).strip("-")[:40]
+    if not slug:
+        raise ValueError("member name needed (letters/numbers)")
+    return slug
+
+
+def team_publish(team_dir: str, cwd: str | None, member: str) -> dict:
+    """Write this project's learnings into <team_dir>/members/<member>/ as a pack folder.
+    Project learnings only: personal global preferences are never shared by team mode."""
+    files = exportable_files(cwd, include_global=False)
+    bad = [f"{arc}: {', '.join(h)}" for src, arc in files
+           if (h := scan_secrets(src.read_text(encoding="utf-8", errors="replace")))]
+    if bad:
+        raise SecretFound("refusing to publish, possible secrets in: " + "; ".join(bad))
+    dest = Path(team_dir).expanduser().resolve() / "members" / _member_slug(member)
+    if dest.exists():
+        for old in sorted(dest.rglob("*"), reverse=True):
+            old.unlink() if old.is_file() else old.rmdir()
+    dest.mkdir(parents=True, exist_ok=True)
+    for src, arc in files:
+        out = dest / arc
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(src.read_bytes())
+    manifest = {"format": "self-evolve-pack/1", "name": f"team:{_member_slug(member)}",
+                "version": VERSION, "files": [arc for _, arc in files]}
+    (dest / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return {"published": len(files), "to": str(dest)}
