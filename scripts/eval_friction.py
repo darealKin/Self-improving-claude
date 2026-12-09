@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Measure the correction detector on tests/data/friction_eval.jsonl.
 
-  python3 scripts/eval_friction.py          precision / recall / F1 + mistakes
+  python3 scripts/eval_friction.py              precision / recall / F1 + mistakes
+  python3 scripts/eval_friction.py --personal   same, on YOUR labeled messages (from /evolve:learn)
 """
 from __future__ import annotations
 
@@ -40,7 +41,11 @@ def evaluate(path: Path = DATA) -> dict:
 
 
 if __name__ == "__main__":
-    r = evaluate()
+    src = core.personal_eval_path() if "--personal" in sys.argv else DATA
+    if not src.exists():
+        print("no personal labels yet: run /evolve:learn a few times first")
+        sys.exit(0)
+    r = evaluate(src)
     print(f"n={r['n']}  precision={r['precision']}  recall={r['recall']}  f1={r['f1']}")
     print("false alarms:", *r["false_alarms"], sep="\n  ")
     print("missed:", *r["missed"], sep="\n  ")

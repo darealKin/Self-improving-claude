@@ -113,6 +113,8 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 ## Develop
 Improve the detector: add real messages (label `friction` true/false) to `tests/data/friction_eval.jsonl`, run `python3 scripts/eval_friction.py`, tune the patterns in `evolve_core.py`. Never tune on `friction_holdout.jsonl`.
 
+**Data flywheel:** every `/evolve:learn` records whether each captured correction was real or a false alarm (`~/.claude/self-evolve/friction_personal.jsonl`, stays on your machine). `python3 scripts/eval_friction.py --personal` shows how accurate the detector is on *your* messages; `/evolve:next` uses it to suggest tuning. Interrupting Claude (Esc) also counts as friction.
+
 **Releasing an update** (this is what users get notified about):
 1. `python3 scripts/bump.py X.Y.Z`. This sets the version everywhere (manifests, description tags, badge, GitHub About if `gh` is logged in) and adds a CHANGELOG stub.
 2. Write the `- ` bullets under `## [X.Y.Z]` in `CHANGELOG.md`. Users see these as "What's new".
@@ -122,7 +124,7 @@ Improve the detector: add real messages (label `friction` true/false) to `tests/
 
 
 ```bash
-python3 -m pytest -q tests      # 80 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 85 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
