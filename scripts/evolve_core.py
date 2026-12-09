@@ -343,8 +343,9 @@ def proposals_path() -> Path:
 
 
 def add_proposal(target: str, content: str, kind: str, scope: str, reason: str,
-                 mode: str = "write") -> dict:
-    """mode: write (replace file) | append (add to end of file)."""
+                 mode: str = "write", source: str = "learner") -> dict:
+    """mode: write (replace file) | append (add to end of file).
+    source: learner (made from your own sessions) | import (someone else's pack/team)."""
     if kind not in {"preference", "rule", "skill", "claude_md", "critic"}:
         raise ValueError(f"bad kind {kind}")
     if mode not in {"write", "append"}:
@@ -353,7 +354,7 @@ def add_proposal(target: str, content: str, kind: str, scope: str, reason: str,
                        .encode()).hexdigest()[:8]
     rec = {"id": pid, "target": str(Path(target).expanduser().resolve()), "content": content,
            "kind": kind, "scope": scope, "reason": reason, "mode": mode,
-           "status": "pending", "created": now(), "base_sha": _file_sha(Path(target).expanduser())}
+           "status": "pending", "created": now(), "source": source, "base_sha": _file_sha(Path(target).expanduser())}
     with locked(proposals_path()):
         props = load_json(proposals_path(), [])
         props.append(rec)
@@ -1143,14 +1144,15 @@ def import_pack(zip_path: str, cwd: str | None, scope: str = "project") -> dict:
                 if not new:
                     skipped.append(f"{arc}: nothing new")
                     continue
-                p = add_proposal(str(target), "\n".join(new), "preference", scope, reason, mode="append")
+                p = add_proposal(str(target), "\n".join(new), "preference", scope, reason, mode="append",
+                                 source="import")
             elif rest[0] in ("skills", "rules") and len(rest) >= 2:
                 target = base.joinpath(*rest)
                 if target.exists() and target.read_text(encoding="utf-8") == text:
                     skipped.append(f"{arc}: already identical")
                     continue
                 kind = "skill" if rest[0] == "skills" else "rule"
-                p = add_proposal(str(target), text, kind, scope, reason)
+                p = add_proposal(str(target), text, kind, scope, reason, source="import")
             else:
                 skipped.append(f"{arc}: unknown location")
                 continue
@@ -1306,7 +1308,8 @@ The user lets you run self-evolve commands on your own judgement, without asking
 - /evolve:critic after finishing a big or risky task.
 - /evolve:review about once a week, or when skills look bloated or conflicting.
 - /evolve:next after a session that had a lot of friction.
-Never apply, reject or undo proposals without the user's approval. Keep it short: say in one line what you ran and why. Don't interrupt urgent work for it."""
+Your own learnings are applied automatically at the end of each turn (the user turned that on);
+imported/team ones still need their yes. Never reject or undo without asking. Keep it short: say in one line what you ran and why. Don't interrupt urgent work for it."""
 
 
 # ---------- lesson IDs + citations (idea from johantor/brain, Apache-2.0) ----------
@@ -1422,3 +1425,24 @@ def log_repeats(text: str, cwd: str | None, session: str | None) -> list[str]:
     for i in ids:
         append_jsonl(global_home() / "lesson-repeats.jsonl", {"ts": now(), "id": i, "session": session})
     return ids
+
+
+def auto_apply() -> dict:
+    """Auto mode: apply the user's OWN pending learnings. Imported/team proposals still need
+    a manual yes (other people's text), and so do stale ones or ones that look like secrets.
+    Everything applied is snapshotted, so /evolve:undo reverts it."""
+    done, held = [], []
+    for p in list_proposals("pending"):
+        if p.get("source", "learner") != "learner":
+            held.append({"id": p["id"], "why": "from someone else"})
+        elif scan_secrets(p["content"]):
+            held.append({"id": p["id"], "why": "looks like a secret"})
+        else:
+            try:
+                apply_proposal(p["id"])
+                done.append({"id": p["id"], "target": p["target"], "reason": p["reason"]})
+            except StaleProposal:
+                held.append({"id": p["id"], "why": "file changed since"})
+            except (OSError, ValueError, KeyError) as e:
+                held.append({"id": p["id"], "why": str(e)[:80]})
+    return {"applied": done, "held": held}
