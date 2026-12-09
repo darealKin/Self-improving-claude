@@ -92,7 +92,7 @@ def on_pre_tool(d: dict) -> None:
 
 
 def _pending_count(cwd) -> tuple[int, int]:
-    ev = core.pending_events(cwd)
+    ev = [e for e in core.pending_events(cwd) if e.get("kind") in core.FRICTION_KINDS]
     return len(ev), len(core.list_proposals("pending"))
 
 
