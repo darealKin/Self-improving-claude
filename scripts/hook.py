@@ -95,6 +95,15 @@ def on_session_end(d: dict) -> None:
                    friction=len(ev))
 
 
+def _spawn_update_check() -> None:
+    """Detached: never makes session start wait on the network."""
+    import subprocess
+    cli = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evolve.py")
+    kw = {"creationflags": 0x00000008} if os.name == "nt" else {"start_new_session": True}
+    subprocess.Popen([sys.executable, cli, "update", "--check"], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+
+
 def on_session_start(d: dict) -> None:
     cwd = d.get("cwd")
     lines = []
@@ -116,6 +125,11 @@ def on_session_start(d: dict) -> None:
         lines.append(f"self-evolve: {props} learning proposals await approval (/evolve:approve).")
     elif n >= 5:
         lines.append(f"self-evolve: {n} unprocessed friction events (/evolve:learn).")
+    note = core.update_notice()
+    if note:
+        lines.append(note)
+    if core.update_check_due():
+        _spawn_update_check()
     errs = core.unreported_errors()
     if errs:
         lines.append(f"self-evolve: the plugin hit {len(errs)} internal error(s). "

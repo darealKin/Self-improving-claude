@@ -2,6 +2,11 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.4.0] - 2026-12-09
+### Added
+- Update notices: once a day a background check reads the latest version from GitHub; the next session shows "update available" with the new CHANGELOG bullets and how to update. `/evolve:update` to check now, `--dismiss` to silence a version, `SELF_EVOLVE_NO_UPDATE_CHECK=1` to turn off.
+- README: how to release an update and how to enable auto-update.
+
 ## [2.3.0] - 2026-12-09
 ### Added
 - Plugin error reporting: hook and CLI crashes are logged locally (scrubbed, plugin stack frames only), the next session suggests `/evolve:report`, which previews a grouped GitHub issue and files it on the creator's repo only after the user says yes (`gh` or a prefilled link). Issue template + `auto-report` label.

@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
@@ -726,3 +726,75 @@ def mark_reported() -> None:
     state = load_json(p, {})
     state["last_report_ts"] = now()
     save_json(p, state)
+
+
+# ---------------------------------------------------------------- update check (once a day, in background)
+
+UPDATE_URL = f"https://raw.githubusercontent.com/{REPORT_REPO}/main/.claude-plugin/plugin.json"
+CHANGELOG_URL = f"https://raw.githubusercontent.com/{REPORT_REPO}/main/CHANGELOG.md"
+UPDATE_EVERY = 86400
+
+
+def _vtuple(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v or "0")[:3])
+
+
+def update_file() -> Path:
+    return global_home() / "update.json"
+
+
+def update_check_due() -> bool:
+    if os.environ.get("SELF_EVOLVE_NO_UPDATE_CHECK"):
+        return False
+    return now() - load_json(update_file(), {}).get("checked", 0) > UPDATE_EVERY
+
+
+def check_for_update(timeout: float = 5.0) -> dict:
+    """Fetch latest version + its changelog section. Only sends a plain GET to GitHub."""
+    from urllib.request import Request, urlopen
+    info = load_json(update_file(), {})
+    info["checked"] = now()
+    try:
+        req = Request(UPDATE_URL, headers={"User-Agent": "self-evolve-update-check"})
+        with urlopen(req, timeout=timeout) as r:
+            latest = json.loads(r.read().decode("utf-8")).get("version", "")
+        notes = ""
+        if _vtuple(latest) > _vtuple(VERSION):
+            req = Request(CHANGELOG_URL, headers={"User-Agent": "self-evolve-update-check"})
+            with urlopen(req, timeout=timeout) as r:
+                notes = changelog_since(r.read().decode("utf-8"), VERSION)
+        info.update(latest=latest, notes=notes[:1500], error=None)
+    except Exception as e:  # offline etc: try again next day
+        info["error"] = type(e).__name__
+    save_json(update_file(), info)
+    return info
+
+
+def changelog_since(text: str, current: str) -> str:
+    """Bullet lines from changelog sections newer than current version."""
+    out, keep = [], False
+    for line in text.splitlines():
+        m = re.match(r"##\s*\[(\d+\.\d+\.\d+)\]", line)
+        if m:
+            keep = _vtuple(m.group(1)) > _vtuple(current)
+            if keep:
+                out.append(f"v{m.group(1)}:")
+            continue
+        if keep and line.strip().startswith("- "):
+            out.append("  " + line.strip()[:160])
+    return "\n".join(out[:15])
+
+
+def update_notice() -> str:
+    """Message for SessionStart if a newer version is known, else ''."""
+    info = load_json(update_file(), {})
+    latest = info.get("latest", "")
+    if not latest or _vtuple(latest) <= _vtuple(VERSION):
+        return ""
+    if info.get("dismissed") == latest:
+        return ""
+    msg = (f"self-evolve update available: v{VERSION} → v{latest}. Tell the user once, briefly: "
+           f"update with `/plugin marketplace update evolve` then restart (or turn on auto-update in /plugin → Marketplaces).")
+    if info.get("notes"):
+        msg += f"\nWhat's new:\n{info['notes']}"
+    return msg

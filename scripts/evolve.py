@@ -18,6 +18,7 @@
   evolve.py insights [--days N] [--cwd D] signals for "what to improve next"
   evolve.py doctor [--cwd D]             health checks (exit 1 if any fail)
   evolve.py report [--sent]             preview crash report for the creator (--sent: mark done)
+  evolve.py update [--check] [--dismiss] show/check plugin updates
   evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
@@ -74,6 +75,9 @@ def main(argv=None) -> int:
     s.add_argument("--cwd", default=os.getcwd())
     sub.add_parser("doctor").add_argument("--cwd", default=os.getcwd())
     sub.add_parser("report").add_argument("--sent", action="store_true")
+    s = sub.add_parser("update")
+    s.add_argument("--check", action="store_true")
+    s.add_argument("--dismiss", action="store_true")
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--here", action="store_true", help="only this project")
@@ -137,6 +141,12 @@ def main(argv=None) -> int:
                 print("marked as reported")
             else:
                 j(core.build_report())
+        elif a.cmd == "update":
+            info = core.check_for_update() if a.check else core.load_json(core.update_file(), {})
+            if a.dismiss and info.get("latest"):
+                info["dismissed"] = info["latest"]
+                core.save_json(core.update_file(), info)
+            j({"installed": core.VERSION, **info, "notice": core.update_notice()})
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
