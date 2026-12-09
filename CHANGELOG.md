@@ -34,7 +34,7 @@ All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachan
 - `/evolve:backfill` + `evolve.py backfill`: import corrections and tool errors from past Claude Code transcripts so learning from older chats carries over (idempotent).
 - Author info (darealKin) in plugin and marketplace manifests.
 ### Changed
-- Repo renamed to `darealKin/Self-improving-claude`; install line updated.
+- Install line updated to the planned repo name (later reverted: the repo stays `darealKin/Self-improving-claude`).
 
 ## [1.0.0] - 2026-12-09
 ### Added
