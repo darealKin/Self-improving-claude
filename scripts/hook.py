@@ -30,6 +30,7 @@ def on_prompt(d: dict) -> None:
         core.log_event(d.get("cwd"), "correction", session=d.get("session_id"),
                        text=prompt[:1000], **hit)
         core.attribute_skill_uses(d.get("session_id"), "hurt")
+        core.log_repeats(prompt[:1000], d.get("cwd"), d.get("session_id"))
 
 
 def _err_text(d: dict) -> str:
@@ -173,6 +174,10 @@ def _learnings(cwd) -> list:
                         "to consolidate)\n" + body[-LEARN_BUDGET:].split("\n", 1)[-1])
             if body:
                 lines.append(f"[{scope} learnings]\n{body}")
+    weak = [x["id"] for x in core.lesson_usage(cwd) if x["repeats"] >= 2] if lines else []
+    if weak:
+        lines.append(f"Lessons the user had to repeat (you broke them before): {', '.join(weak)}. "
+                     "Follow these strictly.")
     if lines:
         lines.append("When one of these lessons changes what you do, cite its ID like (G3) "
                      "in your reply, once. Don't cite lessons you didn't actually use.")

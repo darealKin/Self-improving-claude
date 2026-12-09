@@ -135,8 +135,8 @@ def render(d: dict) -> str:
                    [[s["name"], s["uses"], s["helped"], s["hurt"], s["score"], "stale" if s["stale"] else ""]
                     for s in d["skills"]], {1, 2, 3, 4}) if d["skills"] else '<div class="empty">No skills used yet</div>'
     les = d.get("lessons") or []
-    lessons = table(["ID", "Lesson", "Times used"],
-                    [[x["id"], x["text"][:120], x["cites"]] for x in les], {2}) if les else \
+    lessons = table(["ID", "Lesson", "Times used", "Broken again"],
+                    [[x["id"], x["text"][:120], x["cites"], x.get("repeats", 0)] for x in les], {2, 3}) if les else \
         '<div class="empty">No lessons yet</div>'
     if d.get("similar"):
         lessons += f'<p class="sub">{d["similar"]} near-duplicate pair(s): run /evolve:review to merge</p>'
