@@ -12,13 +12,13 @@ Pure Python 3 stdlib, no services, no network, no API keys. Hooks take about 35 
 
 ```text
 /plugin marketplace add darealKin/self-evolve
-/plugin install evolve@self-evolve
+/plugin install evolve@evolve
 /evolve:onboard            # make it about you (imports your CLAUDE.md, past chats, asks ≤5 questions)
 ```
 
 Optional game-dev pack (Roblox Luau, networking, DataStores, economy, UI, physics, Studio + game feel, UI/UX, level design, performance):
 ```text
-/plugin install evolve-gamedev@self-evolve
+/plugin install evolve-gamedev@evolve
 ```
 
 Needs `python3` (3.8+) on PATH.
