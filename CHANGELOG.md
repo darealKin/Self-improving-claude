@@ -2,6 +2,12 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.9.0] - 2026-12-09
+### Added
+- **Lesson IDs**: every lesson in your learnings gets an ID (`G1` global, `P1` project). Claude cites the ID when a lesson changes what it does, so you can see which lessons actually get used.
+- `/evolve:review` now merges near-duplicate lessons and flags lessons that never get used (it asks before removing anything).
+- The dashboard has a lessons table showing how often each one was used.
+
 ## [2.8.1] - 2026-12-09
 ### Fixed
 - When your learnings file got long, Claude saw the oldest lessons and silently lost the newest ones. Now it keeps the newest and tells you to run `/evolve:review` to clean up.
