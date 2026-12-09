@@ -2,6 +2,15 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.6.0] - 2026-12-09
+### Fixed
+- Works on Windows: hooks and commands now find Python as `python3`, `python` or `py`. Before this, the plugin could silently do nothing on Windows.
+- Two Claude chats open at once can no longer lose each other's proposals or skill stats, and a proposal can't be applied twice.
+- Approving an old proposal no longer wipes edits you made to that file after it was proposed. It warns you (⚠ STALE) and asks first.
+### Changed
+- Tested end-to-end in real Claude Code. Removed a hook that slowed every Bash command for no benefit.
+- `/evolve:doctor` warns on Windows if Git Bash is missing.
+
 ## [2.5.0] - 2026-12-09
 ### Added
 - One overall version: `VERSION` file + `scripts/bump.py` updates every manifest, the version tag in each description, the README badge and the GitHub "About" box. CI fails if anything is out of sync.
