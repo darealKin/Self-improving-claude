@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "self-evolve self-improving plugin for Claude Code",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "plugins": [
     {
       "name": "evolve",
       "source": "./",
       "description": "Claude improves itself: captures corrections and errors, learns preferences/rules/skills you approve, snapshots + undo, self-critic, self-reflection.",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "category": "productivity",
       "author": {
         "name": "darealKin"
@@ -23,7 +23,7 @@
       "name": "evolve-gamedev",
       "source": "./plugins/evolve-gamedev",
       "description": "Optional: Roblox + game-dev skill pack (Apache-2.0, from awesome-gamedev-agent-skills).",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "darealKin"
       },

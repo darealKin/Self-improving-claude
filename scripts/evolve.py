@@ -17,6 +17,7 @@
   evolve.py paths [--cwd D]              where everything lives
   evolve.py insights [--days N] [--cwd D] signals for "what to improve next"
   evolve.py doctor [--cwd D]             health checks (exit 1 if any fail)
+  evolve.py report [--sent]             preview crash report for the creator (--sent: mark done)
   evolve.py backfill [--days N] [--here] import corrections/errors from past chats
 """
 from __future__ import annotations
@@ -72,6 +73,7 @@ def main(argv=None) -> int:
     s.add_argument("--days", type=int, default=14)
     s.add_argument("--cwd", default=os.getcwd())
     sub.add_parser("doctor").add_argument("--cwd", default=os.getcwd())
+    sub.add_parser("report").add_argument("--sent", action="store_true")
     s = sub.add_parser("backfill")
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--here", action="store_true", help="only this project")
@@ -129,6 +131,12 @@ def main(argv=None) -> int:
             for r in res:
                 print(f"{'OK  ' if r['ok'] else 'FAIL'} {r['check']}: {r['detail']}")
             return 0 if all(r["ok"] for r in res) else 1
+        elif a.cmd == "report":
+            if a.sent:
+                core.mark_reported()
+                print("marked as reported")
+            else:
+                j(core.build_report())
         elif a.cmd == "backfill":
             j(core.backfill(a.days, a.cwd if a.here else None))
         elif a.cmd == "paths":
@@ -140,6 +148,11 @@ def main(argv=None) -> int:
     except (KeyError, LookupError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    except Exception as e:  # unexpected = plugin bug: log it for /evolve:report
+        core.record_plugin_error(f"cli:{a.cmd}", e)
+        print(f"self-evolve internal error ({type(e).__name__}). Logged; run /evolve:report to send it to the creator.",
+              file=sys.stderr)
+        return 2
     return 0
 
 

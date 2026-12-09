@@ -116,6 +116,10 @@ def on_session_start(d: dict) -> None:
         lines.append(f"self-evolve: {props} learning proposals await approval (/evolve:approve).")
     elif n >= 5:
         lines.append(f"self-evolve: {n} unprocessed friction events (/evolve:learn).")
+    errs = core.unreported_errors()
+    if errs:
+        lines.append(f"self-evolve: the plugin hit {len(errs)} internal error(s). "
+                     "Tell the user they can run /evolve:report to send them to the creator.")
     if lines:
         _out({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                      "additionalContext": "\n\n".join(lines)}})
@@ -141,6 +145,10 @@ def main() -> int:
         data = json.loads(raw) if raw.strip() else {}
         HANDLERS[event](data)
     except Exception as e:  # never break the session
+        try:
+            core.record_plugin_error(f"hook:{event}", e)
+        except Exception:
+            pass
         if os.environ.get("SELF_EVOLVE_DEBUG"):
             print(f"self-evolve hook {event} error: {e!r}", file=sys.stderr)
     return 0
