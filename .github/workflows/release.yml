@@ -1,0 +1,21 @@
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub release for the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V exists"; exit 0; fi
+          # notes = this version's CHANGELOG section
+          awk -v v="$V" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          gh release create "v$V" --title "self-evolve v$V" --notes-file notes.md --target "$GITHUB_SHA"

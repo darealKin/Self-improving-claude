@@ -2,6 +2,11 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.5.0] - 2026-12-09
+### Added
+- One overall version: `VERSION` file + `scripts/bump.py` updates every manifest, the version tag in each description, the README badge and the GitHub "About" box. CI fails if anything is out of sync.
+- GitHub Releases are created automatically for each new version (with its CHANGELOG notes).
+
 ## [2.4.0] - 2026-12-09
 ### Added
 - Update notices: once a day a background check reads the latest version from GitHub; the next session shows "update available" with the new CHANGELOG bullets and how to update. `/evolve:update` to check now, `--dismiss` to silence a version, `SELF_EVOLVE_NO_UPDATE_CHECK=1` to turn off.
