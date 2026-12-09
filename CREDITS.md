@@ -18,8 +18,8 @@ All **code** was written fresh for kin-evolve. The only copied files are the bun
 
 | Project | License | Copied into kin-evolve |
 |---|---|---|
-| [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) by Abhishek Barali and contributors (via fork darealKin/awesome-gamedev-agent-skills @ 523eb36) | Apache-2.0 | `skills/roblox-{luau,networking,datastores,simulator-economy,ui,characters,physics,studio-workflow}/` and `skills/gamedev-{game-feel,game-ui-ux,level-design,performance-optimization}/` |
+| [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) by Abhishek Barali and contributors (via fork darealKin/awesome-gamedev-agent-skills @ 523eb36) | Apache-2.0 | `plugins/evolve-gamedev/skills/roblox-{luau,networking,datastores,simulator-economy,ui,characters,physics,studio-workflow}/` and `plugins/evolve-gamedev/skills/gamedev-{game-feel,game-ui-ux,level-design,performance-optimization}/` |
 
-Changes made (Apache-2.0 §4b): the 4 discipline skills were renamed with a `gamedev-` prefix (folder + `name:` field); Codex-only `agents/openai.yaml` files were removed; otherwise unmodified. Their LICENSE and NOTICE are kept in `third_party/awesome-gamedev-agent-skills/`.
+Changes made (Apache-2.0 §4b): the 4 discipline skills were renamed with a `gamedev-` prefix (folder + `name:` field); Codex-only `agents/openai.yaml` files were removed; a new `gamedev-router` skill (our own) was added; otherwise unmodified. Their LICENSE and NOTICE are kept in `plugins/evolve-gamedev/third_party/awesome-gamedev-agent-skills/`.
 
 Thanks to all the authors.

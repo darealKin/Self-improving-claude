@@ -58,7 +58,7 @@ def on_tool_failure(d: dict) -> None:
     core.log_event(cwd, "repeated_error" if seen else "tool_error",
                    session=d.get("session_id"), tool=d.get("tool_name"),
                    command=str(cmd)[:300], error=err[:800], fingerprint=fp,
-                   count=seen + 1, roblox=core.is_roblox(f"{cmd} {err}"))
+                   count=seen + 1, domain=core.detect_domain(f"{cmd} {err}"))
 
 
 def on_pre_tool(d: dict) -> None:

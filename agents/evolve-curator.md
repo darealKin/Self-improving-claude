@@ -14,5 +14,5 @@ Find:
 4. **Vague** – "be careful with X" → rewrite into a checkable instruction or archive.
 5. **Bloat** – learnings.md over ~60 lines → compress.
 
-Never recommend deleting safety/security rules (DataStore safety, anti-cheat, secrets) just for being unused.
+Never recommend deleting safety/security rules (data safety, security, secrets) just for being unused.
 Return ONLY JSON: {"merge":[{"files":[],"merged_content":"","target":""}],"contradictions":[],"archive":[{"path":"","why":""}],"rewrite":[{"path":"","new_content":"","why":""}]}

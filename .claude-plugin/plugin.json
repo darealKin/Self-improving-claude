@@ -1,7 +1,7 @@
 {
   "name": "evolve",
-  "version": "1.2.0",
-  "description": "kin-evolve: learns from your Claude Code sessions (corrections, failed commands, repeated errors) and proposes preferences, rules and skills you approve. Snapshots + undo, self-critic, skill curation, Roblox/Luau skill pack.",
+  "version": "2.0.0",
+  "description": "kin-evolve: Claude improves itself. Learns from your sessions (corrections, failed commands, repeated errors), proposes preferences, rules and skills you approve, with snapshots + undo, a self-critic and self-reflection on what to improve next.",
   "author": {
     "name": "darealKin",
     "url": "https://github.com/darealKin"
@@ -14,8 +14,7 @@
     "learning",
     "memory",
     "skills",
-    "roblox",
-    "luau",
-    "gamedev"
+    "feedback",
+    "personalization"
   ]
 }

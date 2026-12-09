@@ -18,7 +18,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "2.0.0"
 MAX_SNAPSHOTS = 50
 
 # ---------------------------------------------------------------- storage
@@ -110,14 +110,49 @@ _PUNCT = re.compile(r"[!?]{2,}")
 _CAPS_OK = {"API", "URL", "JSON", "HTTP", "HTTPS", "UI", "CSS", "HTML", "SQL", "PR", "CLI",
             "MCP", "GUI", "NPC", "ID", "IDS", "OK", "LUA", "LUAU", "UTF", "XML", "OBJ", "TODO"}
 
-ROBLOX_RE = re.compile(
-    r"\b(roblox|luau|rbxm?x?|datastore(service)?|remote ?(event|function)|screengui|"
-    r"replicatedstorage|serverscriptservice|starterplayer|starterGui|humanoid|"
-    r"localscript|modulescript|workspace|playergui|tweenservice|studio)\b", re.I)
+# Domain tags: learnings tagged with a domain are routed to
+# ~/.claude/skills/<domain>-learned/SKILL.md. Extend via KIN_EVOLVE_DOMAINS
+# (JSON {"name": "regex"}) without touching code.
+DOMAINS = {
+    "roblox": r"\b(roblox|luau|rbxm?x?|datastore(service)?|remote ?(event|function)|screengui|"
+              r"replicatedstorage|serverscriptservice|starterplayer|localscript|modulescript|"
+              r"tweenservice|roblox studio)\b",
+    "unity": r"\b(unity|monobehaviour|prefab|\.unity|scriptableobject|urp|hdrp)\b",
+    "godot": r"\b(godot|gdscript|\.tscn|\.gd\b)",
+    "unreal": r"\b(unreal|blueprints?|uproperty|uclass|\.uasset)\b",
+    "web": r"\b(react|next\.?js|vue|svelte|tailwind|css|html|vite|webpack|npm|tsx|jsx)\b",
+    "python": r"\b(python|pip|pytest|django|flask|fastapi|venv|\.py\b)",
+    "rust": r"\b(rust|cargo|crate|rustc|\.rs\b)",
+    "go": r"\b(golang|go mod|go build|\.go\b)",
+    "data": r"\b(sql|postgres|mysql|sqlite|pandas|bigquery|dataframe)\b",
+    "devops": r"\b(docker|kubernetes|kubectl|terraform|helm|github actions|ci/cd|nginx)\b",
+}
+
+
+def _domain_res() -> list:
+    d = dict(DOMAINS)
+    extra = os.environ.get("KIN_EVOLVE_DOMAINS")
+    if extra:
+        try:
+            d.update(json.loads(extra))
+        except json.JSONDecodeError:
+            pass
+    return [(k, re.compile(v, re.I)) for k, v in d.items()]
+
+
+_DOMAIN_RES = _domain_res()
+
+
+def detect_domain(text: str) -> str | None:
+    """First matching domain tag for text, or None."""
+    for name, rx in _DOMAIN_RES:
+        if rx.search(text or ""):
+            return name
+    return None
 
 
 def detect_friction(text: str) -> dict | None:
-    """Return {score, categories, roblox} if the prompt looks like a correction."""
+    """Return {score, categories, domain} if the prompt looks like a correction."""
     if not text or len(text) > 4000:
         text = (text or "")[:4000]
     score = 0
@@ -136,11 +171,7 @@ def detect_friction(text: str) -> dict | None:
         cats.append("punctuation")
     if score < 2:
         return None
-    return {"score": score, "categories": cats, "roblox": bool(ROBLOX_RE.search(text))}
-
-
-def is_roblox(text: str) -> bool:
-    return bool(ROBLOX_RE.search(text or ""))
+    return {"score": score, "categories": cats, "domain": detect_domain(text)}
 
 
 def fingerprint(text: str) -> str:
@@ -389,6 +420,14 @@ def set_skill_state(path: str, state: str) -> None:
 # ---------------------------------------------------------------- stats
 
 
+def _count_domains(ev: list[dict]) -> dict:
+    out: dict[str, int] = {}
+    for e in ev:
+        if e.get("domain"):
+            out[e["domain"]] = out.get(e["domain"], 0) + 1
+    return dict(sorted(out.items(), key=lambda x: -x[1]))
+
+
 def stats(cwd: str | None, days: int = 7) -> dict:
     t = now() - days * 86400
     ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t]
@@ -406,7 +445,7 @@ def stats(cwd: str | None, days: int = 7) -> dict:
     return {
         "days": days,
         "events": by_kind,
-        "roblox_events": sum(1 for e in ev if e.get("roblox")),
+        "domains": _count_domains(ev),
         "repeated_errors": sum(1 for v in fps.values() if v > 1),
         "proposals": {s: sum(1 for p in recent if p["status"] == s)
                       for s in ("pending", "applied", "rejected")},
@@ -474,7 +513,7 @@ def backfill(days: int = 30, cwd_filter: str | None = None) -> dict:
                         err = err if isinstance(err, str) else json.dumps(err)[:800]
                         log_event(cwd, "tool_error", session=rec.get("sessionId"),
                                   error=err[:800], fingerprint=fingerprint(err),
-                                  roblox=is_roblox(err), source="backfill")
+                                  domain=detect_domain(err), source="backfill")
                         added["tool_error"] += 1
             seen.add(key)
     save_json(seen_p, sorted(seen))
@@ -493,11 +532,11 @@ def insights(cwd: str | None, days: int = 14) -> dict:
     for e in ev:
         if e.get("fingerprint"):
             r = fp.setdefault(e["fingerprint"], {"count": 0, "sample": "", "tool": e.get("tool"),
-                                                 "last": 0, "roblox": False})
+                                                 "last": 0, "domain": None})
             r["count"] += 1
             r["sample"] = (e.get("error") or "")[:200]
             r["last"] = max(r["last"], e["ts"])
-            r["roblox"] = r["roblox"] or bool(e.get("roblox"))
+            r["domain"] = r["domain"] or e.get("domain")
     applied_ts = max([p.get("applied", 0) for p in load_json(proposals_path(), [])
                       if p["status"] == "applied"] or [0])
     still_failing = sorted(
@@ -529,7 +568,7 @@ def insights(cwd: str | None, days: int = 14) -> dict:
     return {
         "days": days,
         "friction_total": sum(1 for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")),
-        "roblox_share": round(sum(1 for e in ev if e.get("roblox")) / len(ev), 2) if ev else 0,
+        "domains": _count_domains(ev),
         "still_failing": still_failing,
         "correction_categories": dict(sorted(cats.items(), key=lambda x: -x[1])),
         "critic_avg": round(sum(c["score"] for c in crit) / len(crit), 1) if crit else None,

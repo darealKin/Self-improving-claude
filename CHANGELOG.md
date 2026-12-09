@@ -2,6 +2,17 @@
 
 All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.0.0] - 2026-12-09
+### Changed (breaking)
+- Core plugin is now **generic and public-ready**: no personal or Roblox-specific rules inside. Roblox detection became general **domain tagging** (roblox, unity, godot, unreal, web, python, rust, go, data, devops, plus custom tags via `KIN_EVOLVE_DOMAINS`); events use `domain` instead of `roblox`.
+- Domain lessons go to `~/.claude/skills/<domain>-learned/SKILL.md` (generic template).
+- Roblox and game-dev skills moved to an **optional** second plugin `evolve-gamedev` in the same marketplace, with a new `gamedev-router` skill.
+- Agents (learner, critic, curator, advisor) rewritten to be user-agnostic. The critic grades against the user's own rules and learned skills.
+### Added
+- `/evolve:onboard`: personalize by importing CLAUDE.md/rules/past chats, asking ≤5 questions and proposing a `me` skill, preferences and domain packs.
+### Removed
+- `roblox-kin` personal house-rules skill (personal content belongs in each user's own `~/.claude`, created via `/evolve:onboard`).
+
 ## [1.2.0] - 2026-12-09
 ### Added
 - Bundled 8 Roblox skills + 4 game-dev discipline skills from awesome-gamedev-agent-skills (Apache-2.0, LICENSE/NOTICE in `third_party/`).

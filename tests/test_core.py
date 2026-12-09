@@ -25,9 +25,19 @@ def test_ignores_normal(text):
     assert core.detect_friction(text) is None
 
 
-def test_roblox_flag():
-    assert core.detect_friction("no wrong, the DataStore must use UpdateAsync")["roblox"]
-    assert not core.detect_friction("no that's wrong")["roblox"]
+def test_domain_tag(monkeypatch):
+    assert core.detect_friction("no wrong, the DataStore must use UpdateAsync")["domain"] == "roblox"
+    assert core.detect_friction("no wrong, run pytest first")["domain"] == "python"
+    assert core.detect_friction("no that's wrong")["domain"] is None
+
+
+def test_custom_domain(monkeypatch):
+    monkeypatch.setenv("KIN_EVOLVE_DOMAINS", json.dumps({"blender": r"\bbpy\b"}))
+    import importlib
+    m = importlib.reload(core)
+    assert m.detect_domain("bpy export broke") == "blender"
+    monkeypatch.delenv("KIN_EVOLVE_DOMAINS")
+    importlib.reload(core)
 
 
 def test_fingerprint_ignores_numbers_paths():
@@ -101,11 +111,11 @@ def test_skill_scores(iso):
 
 def test_stats(iso):
     cwd = str(iso["proj"])
-    core.log_event(cwd, "correction", roblox=True)
+    core.log_event(cwd, "correction", domain="web")
     core.log_event(cwd, "tool_error", fingerprint="f")
     core.log_event(cwd, "repeated_error", fingerprint="f")
     st = core.stats(cwd)
-    assert st["events"]["correction"] == 1 and st["roblox_events"] == 1
+    assert st["events"]["correction"] == 1 and st["domains"] == {"web": 1}
     assert st["repeated_errors"] == 1
     json.dumps(st)
 
@@ -113,7 +123,7 @@ def test_stats(iso):
 def test_insights(iso):
     cwd = str(iso["proj"])
     for _ in range(3):
-        core.log_event(cwd, "tool_error", fingerprint="abc", error="DataStore 502", roblox=True)
+        core.log_event(cwd, "tool_error", fingerprint="abc", error="DataStore 502", domain="roblox")
     core.log_event(cwd, "correction", categories=["negation", "repetition"])
     core.append_jsonl(core.global_home() / "critic.jsonl",
                       {"ts": core.now(), "score": 6, "task": "t", "lesson": "pcall it",
@@ -122,5 +132,5 @@ def test_insights(iso):
     assert ins["still_failing"][0]["count"] == 3 and ins["still_failing"][0]["after_last_apply"]
     assert ins["critic_weakest"][0]["dimension"] == "safety"
     assert ins["correction_categories"]["negation"] == 1
-    assert ins["roblox_share"] == 0.75
+    assert ins["domains"] == {"roblox": 3}
     json.dumps(ins)

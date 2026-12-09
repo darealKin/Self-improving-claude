@@ -26,5 +26,16 @@ def test_errors_exit_1(iso):
 
 
 def test_stats_and_critic(iso):
-    assert cli("critic", "--score", "7", "--task", "roblox shop", stdin="{}").returncode == 0
+    assert cli("critic", "--score", "7", "--task", "web shop", stdin="{}").returncode == 0
     assert '"critic"' in cli("stats", "--cwd", str(iso["proj"])).stdout
+
+
+def test_plugin_manifests_consistent():
+    import json
+    root = Path(__file__).resolve().parents[1]
+    mk = json.loads((root / ".claude-plugin/marketplace.json").read_text())
+    for p in mk["plugins"]:
+        pj = json.loads((root / p["source"] / ".claude-plugin/plugin.json").read_text())
+        assert pj["name"] == p["name"] and pj["version"] == p["version"]
+    # core plugin must stay generic: no personal or domain-specific skills bundled
+    assert [d.name for d in (root / "skills").iterdir()] == ["evolve"]

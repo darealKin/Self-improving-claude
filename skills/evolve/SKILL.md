@@ -17,7 +17,7 @@ Every apply snapshots first → `/evolve:undo` always works.
 | same correction 2+ times, or project convention | rule | `.claude/rules/<topic>.md` (project) / `~/.claude/rules/<topic>.md` (global) |
 | multi-step procedure that worked and will recur | skill | `.claude/skills/<name>/SKILL.md` or `~/.claude/skills/<name>/SKILL.md` |
 | must apply to *every* turn, seen 3+ times | CLAUDE.md line | project `CLAUDE.md` or `~/.claude/CLAUDE.md` |
-| Roblox/Luau/Studio/DataStore/UI anything | section in Roblox pack | `~/.claude/skills/roblox-learned/SKILL.md` |
+| tied to one domain (roblox, unity, web, python…) | section in a domain pack | `~/.claude/skills/<domain>-learned/SKILL.md` |
 
 ## Scope
 - **Global** (`~/.claude/...`): about the user and how they like work done, any project.
@@ -27,7 +27,7 @@ Every apply snapshots first → `/evolve:undo` always works.
 ## Rule file format
 ```markdown
 ---
-paths: ["src/**/*.luau"]   # optional: only load for these files
+paths: ["src/**/*.ts"]   # optional: only load for these files
 ---
 # <Topic>
 - <Imperative, checkable instruction>. Why: <one line of evidence>.
