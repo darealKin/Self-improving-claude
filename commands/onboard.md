@@ -11,7 +11,7 @@ Goal: turn the generic plugin into one that knows this user. Nothing is written 
 1. **Gather what already exists** (read, don't change):
    - `~/.claude/CLAUDE.md`, project `CLAUDE.md`, `~/.claude/rules/*.md`, `.claude/rules/*.md`
    - `~/.claude/self-evolve/learnings.md` (if any), file given in $ARGUMENTS (if any)
-   - `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" backfill --days 60` then `... insights --days 60` to see their real friction + top `domains`.
+   - `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py backfill --days 60` then `... insights --days 60` to see their real friction + top `domains`.
 2. **Ask at most 5 short questions** (one message), only for what you could not infer:
    what they mostly build, tools/engines, how they like answers (length, tone, language), hard rules ("never do X"), what annoys them most.
 3. **Draft, then propose** (each via `evolve.py propose`, shown as diffs):

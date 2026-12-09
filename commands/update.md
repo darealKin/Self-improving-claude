@@ -3,7 +3,7 @@ description: Check if a newer self-evolve version is out, show what's new, and h
 allowed-tools: Bash
 ---
 
-Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" update --check`.
+Run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py update --check`.
 - If `notice` is empty: "You're on the latest (v<installed>)."
 - Else show installed → latest, the `notes` (what's new), and the steps:
   1. `/plugin marketplace update evolve`

@@ -46,7 +46,7 @@ description: What it does + WHEN to use it (trigger words). Under 300 chars.
 ```
 
 ## Usage tracking (feeds /evolve:review scores)
-When you used a learned skill and it clearly helped: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" skill-use <path> --helped`.
+When you used a learned skill and it clearly helped: `sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" evolve.py skill-use <path> --helped`.
 If it was loaded but irrelevant/wrong: `skill-use <path>` (no --helped).
 
 ## Turning capture off
