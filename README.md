@@ -1,5 +1,7 @@
 # self-evolve 🧬
 
+![version](https://img.shields.io/badge/version-2.5.0-blue)
+
 **Make Claude Code improve itself, with you in control.**
 
 self-evolve watches for the moments Claude gets it wrong (your corrections, failed commands, the same error twice), turns them into preferences, rules and skills, and **only applies what you approve**. Every change is snapshotted and undoable. It also grades its own work and thinks about what to improve next.
@@ -105,11 +107,16 @@ If the plugin itself crashes, the error is saved locally (`~/.claude/self-evolve
 Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get their own `.gitignore` automatically so they are never committed; project `learnings.md` can be committed on purpose.
 
 ## Develop
-**Releasing an update** (this is what users get notified about): bump `version` in `.claude-plugin/plugin.json`, `plugins/evolve-gamedev/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (all the same), and add a `## [x.y.z]` section with `- ` bullets to `CHANGELOG.md`. Those bullets are what users see as "What's new". Merge to `main`. Users are notified within a day.
+**Releasing an update** (this is what users get notified about):
+1. `python3 scripts/bump.py X.Y.Z`. This sets the version everywhere (manifests, description tags, badge, GitHub About if `gh` is logged in) and adds a CHANGELOG stub.
+2. Write the `- ` bullets under `## [X.Y.Z]` in `CHANGELOG.md`. Users see these as "What's new".
+3. Merge to `main`. A GitHub Release `vX.Y.Z` is created automatically, and users are notified within a day.
+
+`python3 scripts/bump.py --check` (also run in CI) fails if any version is out of sync.
 
 
 ```bash
-python3 -m pytest -q tests      # 51 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 52 tests, incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```

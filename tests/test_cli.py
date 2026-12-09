@@ -45,3 +45,8 @@ def test_doctor(iso):
     r = cli("doctor", "--cwd", str(iso["proj"]))
     assert r.returncode == 0, r.stdout
     assert "OK   hooks.json valid" in r.stdout and "FAIL" not in r.stdout
+
+
+def test_version_in_sync():
+    r = subprocess.run([sys.executable, str(CLI.parent / "bump.py"), "--check"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
