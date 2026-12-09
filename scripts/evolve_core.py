@@ -963,3 +963,26 @@ def update_notice() -> str:
     if info.get("notes"):
         msg += f"\nWhat's new:\n{info['notes']}"
     return msg
+
+
+# ---------------------------------------------------------------- export / import skill packs
+
+
+def exportable_files(cwd: str | None, include_global: bool = True) -> list[tuple[Path, str]]:
+    """(source, path-inside-pack) for learned skills, rules and learnings."""
+    out: list[tuple[Path, str]] = []
+    bases = []
+    if include_global:
+        bases.append(("global", Path.home() / ".claude", global_home()))
+    ph = project_home(cwd)
+    if ph:
+        bases.append(("project", Path(cwd) / ".claude", ph))
+    for scope, claude_dir, store in bases:
+        for f in sorted((claude_dir / "skills").glob("*-learned/**/*")):
+            if f.is_file():
+                out.append((f, f"{scope}/skills/{f.relative_to(claude_dir / 'skills').as_posix()}"))
+        for f in sorted((claude_dir / "rules").glob("*.md")):
+            out.append((f, f"{scope}/rules/{f.name}"))
+        if (store / "learnings.md").is_file():
+            out.append((store / "learnings.md", f"{scope}/learnings.md"))
+    return out
