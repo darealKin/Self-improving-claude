@@ -2,6 +2,15 @@
 
 All notable changes to self-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [2.2.0] - 2026-12-09
+### Added
+- `/evolve:doctor` + `evolve.py doctor`: health checks (python, writable stores, hooks.json, data files, capture status).
+- `/evolve:forget`: remove a learning via an approved, undoable diff.
+- `/evolve:learn` skips forgotten and recently rejected topics (`insights.forgotten`).
+- GitHub Actions CI: tests on Linux, Windows and macOS (Python 3.10 and 3.13).
+### Fixed
+- Misleading 1.1.0 changelog entry.
+
 ## [2.1.0] - 2026-12-09
 ### Changed
 - Marketplace name is now `evolve` (install: `evolve@evolve`, `evolve-gamedev@evolve`).

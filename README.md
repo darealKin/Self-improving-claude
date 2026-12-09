@@ -98,7 +98,7 @@ Everything stays on your machine. Raw logs (`events.jsonl`, `state.json`) get th
 ## Develop
 
 ```bash
-python3 -m pytest -q tests      # 40 tests, incl. "<1 s per hook"
+python3 -m pytest -q tests      # 44 tests, incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```

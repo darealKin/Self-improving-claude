@@ -1,6 +1,6 @@
 {
   "name": "evolve",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "self-evolve: Claude improves itself. Learns from your sessions (corrections, failed commands, repeated errors), proposes preferences, rules and skills you approve, with snapshots + undo, a self-critic and self-reflection on what to improve next.",
   "author": {
     "name": "darealKin",
