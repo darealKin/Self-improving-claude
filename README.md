@@ -52,6 +52,7 @@ Needs `python3` (3.8+) on PATH.
 | `/evolve:onboard [notes file]` | Personalize: import CLAUDE.md/rules/past chats, ask ≤5 questions, propose your profile |
 | `/evolve:learn [focus]` | Distill captured friction into proposals |
 | `/evolve:approve [id…\|all]` | Review diffs, apply only what you say yes to |
+| `/evolve:forget <what>` | Remove a learning (diff + approval, undoable) |
 | `/evolve:undo [snapshot]` | Roll back the last (or a chosen) change |
 | `/evolve:review` | Curate skills/rules: merge, archive, score |
 | `/evolve:critic [task]` | Grade the last task and log lessons |
