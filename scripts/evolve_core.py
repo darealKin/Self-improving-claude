@@ -1232,3 +1232,22 @@ def team_publish(team_dir: str, cwd: str | None, member: str) -> dict:
                 "version": VERSION, "files": [arc for _, arc in files]}
     (dest / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return {"published": len(files), "to": str(dest)}
+
+
+def team_pull(team_dir: str, cwd: str | None, member: str) -> dict:
+    """Queue every OTHER member's learnings as proposals for this project (approval needed)."""
+    me = _member_slug(member)
+    root = Path(team_dir).expanduser().resolve() / "members"
+    out = {"queued": [], "skipped": [], "members": []}
+    if not root.is_dir():
+        return out
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name != me):
+        try:
+            r = import_pack(str(d), cwd, "project")
+        except ValueError as e:
+            out["skipped"].append(f"{d.name}: {e}")
+            continue
+        out["members"].append(d.name)
+        out["queued"] += r["queued"]
+        out["skipped"] += [f"{d.name}/{s}" for s in r["skipped"]]
+    return out
