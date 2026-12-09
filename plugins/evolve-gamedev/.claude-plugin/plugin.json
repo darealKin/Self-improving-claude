@@ -1,7 +1,7 @@
 {
   "name": "evolve-gamedev",
-  "version": "2.5.0",
-  "description": "Optional add-on for self-evolve: Roblox (Luau, networking, DataStores, economy, UI, characters, physics, Studio) and game-dev discipline skills, bundled from awesome-gamedev-agent-skills (Apache-2.0), plus a router. (v2.5.0)",
+  "version": "2.6.0",
+  "description": "Optional add-on for self-evolve: Roblox (Luau, networking, DataStores, economy, UI, characters, physics, Studio) and game-dev discipline skills, bundled from awesome-gamedev-agent-skills (Apache-2.0), plus a router. (v2.6.0)",
   "author": {
     "name": "darealKin",
     "url": "https://github.com/darealKin"
