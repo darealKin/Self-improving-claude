@@ -17,7 +17,8 @@ It merges the best ideas from 8 open-source self-improving plugins (see [CREDITS
 | **Curate** | `/evolve:review` merges duplicates, archives stale stuff, scores skills by how often they actually helped (with recency decay). |
 | **Self-check** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, following instructions, safety, quality, efficiency, and logs lessons. |
 | **Scoped** | Global learnings in `~/.claude/` (`~/.claude/kin-evolve/`), project learnings in `<repo>/.claude/` — kept separate. |
-| **Roblox-aware** | Built-in `roblox-luau` skill pack (DataStores, anti-cheat, server authority, UI as instances, script headers, ErrorAlertHandler/ScriptWatchDog). Roblox lessons are routed into `~/.claude/skills/roblox-learned/SKILL.md`. |
+| **Roblox-aware** | `roblox-kin` house rules (script headers, ErrorAlertHandler/ScriptWatchDog, AntiCheat, asset formats) routing to 8 bundled Roblox skills (luau, networking, datastores, simulator-economy, ui, characters, physics, studio-workflow) + 4 game-dev skills (game-feel, game-ui-ux, level-design, performance) from awesome-gamedev-agent-skills. Roblox lessons go into `~/.claude/skills/roblox-learned/SKILL.md`. |
+| **Self-thinking** | `/evolve:next` reflects on what keeps breaking, weakest critic scores and rejected ideas, then says what to improve next (project, workflow, and the plugin itself). The top of it shows at the next session start. |
 
 ## Install
 
@@ -42,6 +43,7 @@ Requires `python3` (3.8+) on PATH. Nothing else.
 | `/evolve:critic [task]` | Grade the last task and log lessons |
 | `/evolve:stats [days]` | Counts, trends, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest (saved to `~/.claude/kin-evolve/digests/`) — schedule with `/loop 7d /evolve:digest` |
+| `/evolve:next [days]` | Self-reflection: what to improve next, with risks (what it could break) |
 | `/evolve:status` | Paths + pending counts |
 | `/evolve:backfill [days] [here]` | Import corrections/errors from **past chats** (before install). Safe to re-run |
 
@@ -74,9 +76,9 @@ Add `.claude/kin-evolve/events.jsonl` to your project's `.gitignore` if you don'
 ## Develop
 
 ```bash
-python3 -m pytest -q tests     # 36 tests, incl. "<1 s per hook" check
+python3 -m pytest -q tests     # 38 tests, incl. "<1 s per hook" check
 claude plugin validate .
 ```
 
 ## Credits
-Built on ideas (and rewritten code) from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT © darealKin.
+Bundles Roblox + game-dev skills from awesome-gamedev-agent-skills (Apache-2.0). Built on ideas from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT © darealKin.

@@ -19,7 +19,7 @@ Focus (optional): $ARGUMENTS
    - preference (how Kin likes answers/work, any project) → `~/.claude/kin-evolve/learnings.md` (append)
    - project fact/convention → `<project>/.claude/kin-evolve/learnings.md` or `<project>/.claude/rules/<topic>.md`
    - repeatable procedure → `.claude/skills/<name>/SKILL.md` (project) or `~/.claude/skills/<name>/SKILL.md` (global)
-   - anything Roblox / Luau / Studio / DataStore / UI → append to `~/.claude/skills/roblox-learned/SKILL.md` (create it from the roblox-luau template if missing)
+   - anything Roblox / Luau / Studio / DataStore / UI → append to `~/.claude/skills/roblox-learned/SKILL.md` (create it from `${CLAUDE_PLUGIN_ROOT}/skills/roblox-kin/learned-template.md` if missing)
    - CLAUDE.md only for hard always-on rules, and only when seen 3+ times.
 6. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" mark-learned --cwd "$PWD"`.
 7. Show `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/evolve.py" proposals` output and tell Kin to run **/evolve:approve** (or answer yes/no per id now — if they say yes right here, follow /evolve:approve steps).

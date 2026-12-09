@@ -1,7 +1,7 @@
 # Credits
 
 kin-evolve was built after studying these projects (see `research/COMPARISON.md`).
-**No source files were copied verbatim** — all code was written fresh for kin-evolve, so no third-party license headers are carried. Ideas and designs taken are listed below with each project's license.
+All **code** was written fresh for kin-evolve. The only copied files are the bundled skills listed in *Bundled third-party content* below.
 
 | Project | License | What we took (ideas / design) |
 |---|---|---|
@@ -13,5 +13,13 @@ kin-evolve was built after studying these projects (see `research/COMPARISON.md`
 | [UniM0cha/self-improving-skills](https://github.com/UniM0cha/self-improving-skills) | MIT | Snapshot before every mutation, keep-N prune that protects the restore source, undo-is-undoable, skill lifecycle (active/stale/archived), backup before skill edit |
 | [Hainrixz/aprende-skill](https://github.com/Hainrixz/aprende-skill) | MIT | Lesson categories + yes/no/edit confirmation UX |
 | [robinslange/learning-loop](https://github.com/robinslange/learning-loop) | Apache-2.0 | Duplicate/quality gate before writing a learning |
+
+## Bundled third-party content
+
+| Project | License | Copied into kin-evolve |
+|---|---|---|
+| [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) by Abhishek Barali and contributors (via fork darealKin/awesome-gamedev-agent-skills @ 523eb36) | Apache-2.0 | `skills/roblox-{luau,networking,datastores,simulator-economy,ui,characters,physics,studio-workflow}/` and `skills/gamedev-{game-feel,game-ui-ux,level-design,performance-optimization}/` |
+
+Changes made (Apache-2.0 §4b): the 4 discipline skills were renamed with a `gamedev-` prefix (folder + `name:` field); Codex-only `agents/openai.yaml` files were removed; otherwise unmodified. Their LICENSE and NOTICE are kept in `third_party/awesome-gamedev-agent-skills/`.
 
 Thanks to all the authors.

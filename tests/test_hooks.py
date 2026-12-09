@@ -110,3 +110,10 @@ def test_hooks_fast(iso):
         pl["cwd"] = str(iso["proj"])
         _, dt = run(e, pl)
         assert dt < 1.0, f"{e} took {dt:.2f}s"
+
+
+def test_session_start_shows_next(iso):
+    iso["home"].mkdir(parents=True, exist_ok=True)
+    (iso["home"] / "next.md").write_text("## Next up\n1. wrap DataStore calls")
+    p, _ = run("session-start", {"cwd": str(iso["proj"])})
+    assert "wrap DataStore" in json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]

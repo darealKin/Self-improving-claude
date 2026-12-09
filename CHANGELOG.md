@@ -2,6 +2,13 @@
 
 All notable changes to kin-evolve. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [1.2.0] - 2026-12-09
+### Added
+- Bundled 8 Roblox skills + 4 game-dev discipline skills from awesome-gamedev-agent-skills (Apache-2.0, LICENSE/NOTICE in `third_party/`).
+- `/evolve:next` + `evolve-advisor` agent + `evolve.py insights`: self-reflection on what to improve next (still-failing errors after a fix, weakest critic dimension, rejected ideas, unused skills, Roblox retention/monetization angle, plugin self-improvement). Saved to `next.md` and surfaced at SessionStart.
+### Changed
+- House Roblox skill renamed `roblox-luau` → `roblox-kin` (now also routes to the bundled skills); bundled skills follow its precedence.
+
 ## [1.1.0] - 2026-12-09
 ### Added
 - `/evolve:backfill` + `evolve.py backfill`: import corrections and tool errors from past Claude Code transcripts so learning from older chats carries over (idempotent).
