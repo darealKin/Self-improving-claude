@@ -46,6 +46,12 @@ def _err_text(d: dict) -> str:
 
 
 def on_tool_failure(d: dict) -> None:
+    if d.get("is_interrupt"):  # the user stopped Claude mid-action: strong friction signal
+        tin = d.get("tool_input") or {}
+        core.log_event(d.get("cwd"), "interrupt", session=d.get("session_id"), tool=d.get("tool_name"),
+                       command=str(tin.get("command") or tin.get("file_path") or "")[:300])
+        core.attribute_skill_uses(d.get("session_id"), "hurt")
+        return
     err = _err_text(d)
     if not err:
         return

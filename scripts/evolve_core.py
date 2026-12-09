@@ -272,6 +272,9 @@ def fingerprint(text: str) -> str:
 
 # ---------------------------------------------------------------- events
 
+FRICTION_KINDS = ("correction", "interrupt", "tool_error", "repeated_error")
+INTERRUPT_MARK = "[Request interrupted by user"
+
 
 def events_path(cwd: str | None) -> Path:
     return store_for("project", cwd) / "events.jsonl"
@@ -685,6 +688,11 @@ def backfill(days: int = 30, cwd_filter: str | None = None) -> dict:
                 continue
             text = _user_text(rec)
             content = (rec.get("message") or {}).get("content")
+            if text.startswith(INTERRUPT_MARK):
+                log_event(cwd, "interrupt", session=rec.get("sessionId"), source="backfill")
+                added["interrupt"] = added.get("interrupt", 0) + 1
+                seen.add(key)
+                continue
             if text and not text.lstrip().startswith(("/", "<")):
                 core_hit = detect_friction(text)
                 if core_hit:
@@ -754,7 +762,7 @@ def insights(cwd: str | None, days: int = 14) -> dict:
     scores = skill_scores()
     return {
         "days": days,
-        "friction_total": sum(1 for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")),
+        "friction_total": sum(1 for e in ev if e["kind"] in FRICTION_KINDS),
         "domains": _count_domains(ev),
         "still_failing": still_failing,
         "correction_categories": dict(sorted(cats.items(), key=lambda x: -x[1])),
@@ -1108,7 +1116,7 @@ def dashboard_data(cwd: str | None, days: int = 14) -> dict:
     """Everything the HTML dashboard shows. Pure data, no rendering."""
     t0 = now() - days * 86400
     ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t0]
-    friction = [e for e in ev if e["kind"] in ("correction", "tool_error", "repeated_error")]
+    friction = [e for e in ev if e["kind"] in FRICTION_KINDS]
     per_day: dict[str, int] = {}
     for i in range(days):
         per_day[time.strftime("%Y-%m-%d", time.localtime(now() - (days - 1 - i) * 86400))] = 0
