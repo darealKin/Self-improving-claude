@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""kin-evolve hook entry. Usage: hook.py <event>  (reads hook JSON on stdin).
+
+Rules: never block the session, never crash (exit 0 always), no network,
+no LLM calls. Target < 100 ms. Set KIN_EVOLVE_DEBUG=1 to see errors on stderr.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import evolve_core as core  # noqa: E402
+
+MANAGED_MARKERS = ("/.claude/rules/", "/.claude/skills/", "/CLAUDE.md")
+
+
+def _out(obj: dict) -> None:
+    sys.stdout.write(json.dumps(obj))
+
+
+def on_prompt(d: dict) -> None:
+    prompt = d.get("prompt") or ""
+    if prompt.lstrip().startswith("/"):  # slash commands are not corrections
+        return
+    hit = core.detect_friction(prompt)
+    if hit:
+        core.log_event(d.get("cwd"), "correction", session=d.get("session_id"),
+                       text=prompt[:1000], **hit)
+
+
+def _err_text(d: dict) -> str:
+    if d.get("error"):
+        return str(d["error"])
+    r = d.get("tool_response")
+    if isinstance(r, dict):
+        if r.get("is_error"):
+            return str(r.get("stderr") or r.get("error") or r)
+        code = r.get("exit_code", r.get("exitCode"))
+        if isinstance(code, int) and code != 0:
+            return str(r.get("stderr") or r.get("stdout") or "")[-800:]
+    return ""
+
+
+def on_tool_failure(d: dict) -> None:
+    err = _err_text(d)
+    if not err:
+        return
+    tin = d.get("tool_input") or {}
+    cmd = tin.get("command") or tin.get("file_path") or ""
+    fp = core.fingerprint(f"{d.get('tool_name')}:{err}")
+    cwd = d.get("cwd")
+    # repeated = same fingerprint already seen in this project
+    seen = sum(1 for e in core.read_jsonl(core.events_path(cwd))[-300:]
+               if e.get("fingerprint") == fp)
+    core.log_event(cwd, "repeated_error" if seen else "tool_error",
+                   session=d.get("session_id"), tool=d.get("tool_name"),
+                   command=str(cmd)[:300], error=err[:800], fingerprint=fp,
+                   count=seen + 1, roblox=core.is_roblox(f"{cmd} {err}"))
+
+
+def on_pre_tool(d: dict) -> None:
+    """Snapshot managed files before Claude edits them outside /evolve:approve."""
+    tin = d.get("tool_input") or {}
+    path = tin.get("file_path") or tin.get("notebook_path") or ""
+    if path and any(m in path.replace("\\", "/") for m in MANAGED_MARKERS) and Path(path).exists():
+        core.snapshot([path], label=f"auto before {d.get('tool_name')} on {Path(path).name}")
+
+
+def _pending_count(cwd) -> tuple[int, int]:
+    ev = core.pending_events(cwd)
+    return len(ev), len(core.list_proposals("pending"))
+
+
+def on_stop(d: dict) -> None:
+    if d.get("stop_hook_active"):
+        return
+    n, props = _pending_count(d.get("cwd"))
+    state_p = core.store_for("project", d.get("cwd")) / "state.json"
+    state = core.load_json(state_p, {})
+    # nudge once per threshold crossing, not every turn
+    if n >= 3 and state.get("nudged_at", 0) < n:
+        state["nudged_at"] = n
+        core.save_json(state_p, state)
+        _out({"systemMessage": f"kin-evolve: {n} friction events captured"
+              f"{f', {props} proposals waiting' if props else ''}. Run /evolve:learn when ready."})
+
+
+def on_session_end(d: dict) -> None:
+    cwd = d.get("cwd")
+    ev = [e for e in core.pending_events(cwd) if e.get("session") == d.get("session_id")]
+    core.log_event(cwd, "session_end", session=d.get("session_id"), reason=d.get("reason"),
+                   friction=len(ev))
+
+
+def on_session_start(d: dict) -> None:
+    cwd = d.get("cwd")
+    lines = []
+    for scope in ("global", "project"):
+        f = core.store_for(scope, cwd) / "learnings.md"
+        if scope == "project" and not core.project_home(cwd):
+            continue
+        if f.exists():
+            body = f.read_text(encoding="utf-8")[:2000].strip()
+            if body:
+                lines.append(f"[{scope} learnings]\n{body}")
+    n, props = _pending_count(cwd)
+    if props:
+        lines.append(f"kin-evolve: {props} learning proposals await approval (/evolve:approve).")
+    elif n >= 5:
+        lines.append(f"kin-evolve: {n} unprocessed friction events (/evolve:learn).")
+    if lines:
+        _out({"hookSpecificOutput": {"hookEventName": "SessionStart",
+                                     "additionalContext": "\n\n".join(lines)}})
+
+
+HANDLERS = {
+    "prompt": on_prompt,
+    "post-tool": on_tool_failure,
+    "tool-failure": on_tool_failure,
+    "pre-tool": on_pre_tool,
+    "stop": on_stop,
+    "session-end": on_session_end,
+    "session-start": on_session_start,
+}
+
+
+def main() -> int:
+    if os.environ.get("KIN_EVOLVE_DISABLE"):
+        return 0
+    event = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        raw = sys.stdin.read()
+        data = json.loads(raw) if raw.strip() else {}
+        HANDLERS[event](data)
+    except Exception as e:  # never break the session
+        if os.environ.get("KIN_EVOLVE_DEBUG"):
+            print(f"kin-evolve hook {event} error: {e!r}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

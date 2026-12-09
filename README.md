@@ -1,1 +1,75 @@
-# Self-improving-claude
+# kin-evolve 🧬
+
+A Claude Code plugin that makes Claude **learn from your sessions and get better over time**, without ever changing anything behind your back.
+
+It merges the best ideas from 8 open-source self-improving plugins (see [CREDITS.md](CREDITS.md) and [research/COMPARISON.md](research/COMPARISON.md)) into one light plugin: **pure Python 3 stdlib, no services, no network, hooks run in ~35 ms.**
+
+## What it does
+
+| Stage | How |
+|---|---|
+| **Capture** | Hooks log friction: your corrections ("no that's wrong", "I told you", "again!!", CAPS), failed commands, repeated errors (fingerprinted), session summaries. |
+| **Learn** | `/evolve:learn` → an agent filters the noise and distills events into **preferences**, **project rules** (`.claude/rules/`), **skills** (`SKILL.md`) and (rarely) CLAUDE.md lines. |
+| **Approve** | Everything becomes a *proposal*. `/evolve:approve` shows the diff; you say yes / no / edit. Nothing is written without a yes. |
+| **Rollback** | Every apply snapshots first. `/evolve:undo` restores — and the undo itself is undoable. Claude editing a rule/skill/CLAUDE.md directly is auto-snapshotted too. |
+| **Curate** | `/evolve:review` merges duplicates, archives stale stuff, scores skills by how often they actually helped (with recency decay). |
+| **Self-check** | `/evolve:critic` grades the last task 1–10 on correctness, completeness, following instructions, safety, quality, efficiency, and logs lessons. |
+| **Scoped** | Global learnings in `~/.claude/` (`~/.claude/kin-evolve/`), project learnings in `<repo>/.claude/` — kept separate. |
+| **Roblox-aware** | Built-in `roblox-luau` skill pack (DataStores, anti-cheat, server authority, UI as instances, script headers, ErrorAlertHandler/ScriptWatchDog). Roblox lessons are routed into `~/.claude/skills/roblox-learned/SKILL.md`. |
+
+## Install
+
+```text
+/plugin marketplace add darealKin/Self-improving-claude
+/plugin install evolve@kin-evolve
+```
+(If the repo is renamed to `kin-evolve`: `/plugin marketplace add darealKin/kin-evolve`.)
+
+Local dev: `claude --plugin-dir /path/to/this/repo`
+
+Requires `python3` (3.8+) on PATH. Nothing else.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `/evolve:learn [focus]` | Distill captured friction into proposals |
+| `/evolve:approve [id…\|all]` | Review diffs, apply only what you say yes to |
+| `/evolve:review` | Curate skills/rules: merge, archive, score |
+| `/evolve:undo [snapshot]` | Roll back the last (or chosen) change |
+| `/evolve:critic [task]` | Grade the last task and log lessons |
+| `/evolve:stats [days]` | Counts, trends, top skills, critic average |
+| `/evolve:digest [days]` | Weekly digest (saved to `~/.claude/kin-evolve/digests/`) — schedule with `/loop 7d /evolve:digest` |
+| `/evolve:status` | Paths + pending counts |
+
+## Hooks
+
+| Event | Does | Cost |
+|---|---|---|
+| UserPromptSubmit | regex correction detector → event | ~35 ms |
+| PostToolUse (Bash) / PostToolUseFailure | log failed commands, mark repeats | ~35 ms, only writes on failure |
+| PreToolUse (Write/Edit) | snapshot managed rule/skill/CLAUDE.md before edit | only on managed files |
+| Stop | one nudge when ≥3 events are waiting | — |
+| SessionStart | inject your learnings.md (≤2 KB each) + pending count | — |
+| SessionEnd | session summary record | — |
+
+Hooks never block and always exit 0. `KIN_EVOLVE_DISABLE=1` turns capture off, `KIN_EVOLVE_DEBUG=1` prints hook errors.
+
+## Data
+
+```
+~/.claude/kin-evolve/        proposals.json, ledger.jsonl, snapshots/, skills.json,
+                             critic.jsonl, learnings.md, digests/, events.jsonl (non-project)
+<repo>/.claude/kin-evolve/   events.jsonl, state.json, learnings.md
+```
+Add `.claude/kin-evolve/events.jsonl` to your project's `.gitignore` if you don't want logs committed.
+
+## Develop
+
+```bash
+python3 -m pytest -q tests     # 35 tests, incl. "<1 s per hook" check
+claude plugin validate .
+```
+
+## Credits
+Built on ideas (and rewritten code) from claude-smart, claude-skills/self-improving-agent, claude-coach-plugin, claude-self-improve, claude-code-plugin-automations, self-improving-skills, aprende-skill and learning-loop. Full list in [CREDITS.md](CREDITS.md). License: MIT.

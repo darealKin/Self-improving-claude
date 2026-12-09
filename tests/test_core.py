@@ -1,0 +1,110 @@
+import json
+
+import evolve_core as core
+import pytest
+
+
+@pytest.mark.parametrize("text", [
+    "no that's wrong",
+    "I told you to use UpdateAsync",
+    "bro it still doesn't work AGAIN!!",
+    "from now on always add the script header",
+    "undo that, you broke the datastore",
+])
+def test_detects_corrections(text):
+    assert core.detect_friction(text) is not None
+
+
+@pytest.mark.parametrize("text", [
+    "can you make a shop UI",
+    "add a JSON API for the leaderboard",
+    "thanks looks good",
+    "",
+])
+def test_ignores_normal(text):
+    assert core.detect_friction(text) is None
+
+
+def test_roblox_flag():
+    assert core.detect_friction("no wrong, the DataStore must use UpdateAsync")["roblox"]
+    assert not core.detect_friction("no that's wrong")["roblox"]
+
+
+def test_fingerprint_ignores_numbers_paths():
+    a = core.fingerprint("Error at /home/a/x.lua:12 code 5")
+    b = core.fingerprint("Error at /tmp/b/y.lua:99 code 7")
+    assert a == b
+    assert a != core.fingerprint("totally different")
+
+
+def test_events_and_mark_learned(iso):
+    cwd = str(iso["proj"])
+    core.log_event(cwd, "correction", text="x")
+    assert len(core.pending_events(cwd)) == 1
+    assert (iso["proj"] / ".claude/kin-evolve/events.jsonl").exists()
+    core.mark_learned(cwd)
+    assert core.pending_events(cwd) == []
+
+
+def test_proposal_requires_apply_then_undo(iso):
+    target = iso["proj"] / ".claude/rules/ds.md"
+    p = core.add_proposal(str(target), "# DS\n- use UpdateAsync\n", "rule", "project", "seen 2x")
+    assert not target.exists()  # nothing written before approval
+    assert "+- use UpdateAsync" in core.proposal_diff(p)
+    core.apply_proposal(p["id"])
+    assert target.read_text().startswith("# DS")
+    r = core.undo()
+    assert not target.exists()  # file did not exist before -> removed
+    core.undo(r["redo_snapshot"])  # undo is itself undoable
+    assert target.exists()
+
+
+def test_append_mode_and_reject(iso):
+    f = iso["proj"] / "learnings.md"
+    f.write_text("- one\n")
+    p = core.add_proposal(str(f), "- two", "preference", "project", "r", mode="append")
+    core.apply_proposal(p["id"])
+    assert f.read_text() == "- one\n- two\n"
+    core.undo()
+    assert f.read_text() == "- one\n"
+    p2 = core.add_proposal(str(f), "- three", "preference", "project", "r", mode="append")
+    core.reject_proposal(p2["id"], "nah")
+    assert core.list_proposals() == []
+    with pytest.raises(KeyError):
+        core.apply_proposal(p2["id"])
+
+
+def test_bad_kind():
+    with pytest.raises(ValueError):
+        core.add_proposal("/tmp/x", "c", "virus", "global", "r")
+
+
+def test_snapshot_prune_keeps_limit(iso, monkeypatch):
+    monkeypatch.setattr(core, "MAX_SNAPSHOTS", 3)
+    f = iso["proj"] / "a.txt"
+    f.write_text("x")
+    for _ in range(6):
+        core.snapshot([str(f)])
+    assert len(core.list_snapshots()) == 3
+
+
+def test_skill_scores(iso):
+    s = iso["proj"] / ".claude/skills/a/SKILL.md"
+    s.parent.mkdir(parents=True)
+    s.write_text("x")
+    core.register_skill(s)
+    for _ in range(4):
+        core.record_skill_use(str(s), helped=True)
+    sc = core.skill_scores()[0]
+    assert sc["uses"] == 4 and sc["helped"] == 4 and sc["score"] > 70 and not sc["stale"]
+
+
+def test_stats(iso):
+    cwd = str(iso["proj"])
+    core.log_event(cwd, "correction", roblox=True)
+    core.log_event(cwd, "tool_error", fingerprint="f")
+    core.log_event(cwd, "repeated_error", fingerprint="f")
+    st = core.stats(cwd)
+    assert st["events"]["correction"] == 1 and st["roblox_events"] == 1
+    assert st["repeated_errors"] == 1
+    json.dumps(st)
