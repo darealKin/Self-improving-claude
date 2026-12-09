@@ -148,3 +148,11 @@ def test_migrates_old_folder(iso):
     (old / "learnings.md").write_text("- keep me")
     new = core.project_home(str(iso["proj"]))
     assert new.name == "self-evolve" and (new / "learnings.md").read_text() == "- keep me"
+
+
+def test_insights_lists_forgotten(iso):
+    f = iso["proj"] / "learnings.md"
+    f.write_text("- use tabs\n- short answers\n")
+    p = core.add_proposal(str(f), "- short answers\n", "preference", "project", "forget: use tabs")
+    core.apply_proposal(p["id"])
+    assert core.insights(str(iso["proj"]))["forgotten"] == ["use tabs"]

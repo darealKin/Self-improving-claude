@@ -582,6 +582,8 @@ def insights(cwd: str | None, days: int = 14) -> dict:
     rejected = [{"kind": p["kind"], "why": p.get("why", ""), "reason": p["reason"][:120]}
                 for p in load_json(proposals_path(), [])
                 if p["status"] == "rejected" and p.get("created", 0) >= t]
+    forgotten = [p["reason"][len("forget:"):].strip()[:120] for p in load_json(proposals_path(), [])
+                 if p["status"] == "applied" and p["reason"].startswith("forget:")]
     scores = skill_scores()
     return {
         "days": days,
@@ -593,6 +595,7 @@ def insights(cwd: str | None, days: int = 14) -> dict:
         "critic_weakest": weakest,
         "critic_lessons": [c["lesson"] for c in crit[-5:] if c.get("lesson")],
         "rejected_recently": rejected[-10:],
+        "forgotten": forgotten[-30:],
         "unused_skills": [s["path"] for s in scores if s["uses"] == 0 and s["age_days"] > 7][:10],
         "pending_proposals": len(list_proposals("pending")),
         "unprocessed_events": len(pending_events(cwd)),
