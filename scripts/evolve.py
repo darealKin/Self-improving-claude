@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""kin-evolve CLI used by the /evolve:* commands.
+
+  evolve.py pending [--cwd D]            friction events since last learn (JSON)
+  evolve.py mark-learned [--cwd D]
+  evolve.py propose --target P --kind K --scope S --reason R [--mode write|append] < content
+  evolve.py proposals [--all]            list proposals with diffs
+  evolve.py apply ID                     ONLY after the user said yes
+  evolve.py reject ID [--why TEXT]
+  evolve.py snapshots | undo [ID]
+  evolve.py snapshot PATH...             manual snapshot
+  evolve.py skills [--stale-days N]      scored skill list
+  evolve.py skill-use PATH [--helped]
+  evolve.py skill-state PATH STATE
+  evolve.py critic --score N --task T [--lesson L] [--cwd D] < json details
+  evolve.py stats [--days N] [--cwd D]
+  evolve.py paths [--cwd D]              where everything lives
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import evolve_core as core  # noqa: E402
+
+
+def j(x) -> None:
+    print(json.dumps(x, indent=2, ensure_ascii=False))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="evolve")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("pending", "mark-learned", "stats", "paths"):
+        s = sub.add_parser(name)
+        s.add_argument("--cwd", default=os.getcwd())
+        if name == "stats":
+            s.add_argument("--days", type=int, default=7)
+    s = sub.add_parser("propose")
+    for a in ("--target", "--kind", "--scope", "--reason"):
+        s.add_argument(a, required=True)
+    s.add_argument("--mode", default="write")
+    s = sub.add_parser("proposals")
+    s.add_argument("--all", action="store_true")
+    sub.add_parser("apply").add_argument("id")
+    s = sub.add_parser("reject")
+    s.add_argument("id")
+    s.add_argument("--why", default="")
+    sub.add_parser("snapshots")
+    sub.add_parser("undo").add_argument("id", nargs="?")
+    sub.add_parser("snapshot").add_argument("paths", nargs="+")
+    sub.add_parser("skills").add_argument("--stale-days", type=int, default=30)
+    s = sub.add_parser("skill-use")
+    s.add_argument("path")
+    s.add_argument("--helped", action="store_true")
+    s = sub.add_parser("skill-state")
+    s.add_argument("path")
+    s.add_argument("state", choices=["active", "stale", "archived"])
+    s = sub.add_parser("critic")
+    s.add_argument("--score", type=float, required=True)
+    s.add_argument("--task", required=True)
+    s.add_argument("--lesson", default="")
+    s.add_argument("--cwd", default=os.getcwd())
+
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "pending":
+            j(core.pending_events(a.cwd))
+        elif a.cmd == "mark-learned":
+            core.mark_learned(a.cwd)
+            print("ok")
+        elif a.cmd == "propose":
+            p = core.add_proposal(a.target, sys.stdin.read(), a.kind, a.scope, a.reason, a.mode)
+            print(f"proposal {p['id']} -> {p['target']}")
+        elif a.cmd == "proposals":
+            for p in core.list_proposals(None if a.all else "pending"):
+                print(f"## [{p['id']}] {p['kind']} ({p['scope']}) {p['status']}\n"
+                      f"target: {p['target']}\nwhy: {p['reason']}\n```diff\n"
+                      f"{core.proposal_diff(p) if p['status'] == 'pending' else '(done)'}```\n")
+        elif a.cmd == "apply":
+            p = core.apply_proposal(a.id)
+            print(f"applied {p['id']} -> {p['target']} (undo: snapshot {p['snapshot']})")
+        elif a.cmd == "reject":
+            core.reject_proposal(a.id, a.why)
+            print(f"rejected {a.id}")
+        elif a.cmd == "snapshots":
+            for m in core.list_snapshots()[-20:]:
+                print(f"{m['id']}  {m.get('label', '')}  ({len(m['files'])} files)")
+        elif a.cmd == "undo":
+            j(core.undo(a.id))
+        elif a.cmd == "snapshot":
+            print(core.snapshot(a.paths, label="manual"))
+        elif a.cmd == "skills":
+            j(core.skill_scores(a.stale_days))
+        elif a.cmd == "skill-use":
+            core.record_skill_use(a.path, a.helped)
+            print("ok")
+        elif a.cmd == "skill-state":
+            core.set_skill_state(a.path, a.state)
+            print("ok")
+        elif a.cmd == "critic":
+            details = sys.stdin.read() if not sys.stdin.isatty() else ""
+            core.append_jsonl(core.global_home() / "critic.jsonl",
+                              {"ts": core.now(), "score": a.score, "task": a.task,
+                               "lesson": a.lesson, "cwd": a.cwd, "details": details[:4000],
+                               "roblox": core.is_roblox(a.task + details)})
+            print("logged")
+        elif a.cmd == "stats":
+            j(core.stats(a.cwd, a.days))
+        elif a.cmd == "paths":
+            j({"global": str(core.global_home()),
+               "project": str(core.project_home(a.cwd)) if core.project_home(a.cwd) else None,
+               "global_rules": "~/.claude/rules/", "project_rules": f"{a.cwd}/.claude/rules/",
+               "global_skills": "~/.claude/skills/", "project_skills": f"{a.cwd}/.claude/skills/",
+               "roblox_pack": "~/.claude/skills/roblox-learned/SKILL.md"})
+    except (KeyError, LookupError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

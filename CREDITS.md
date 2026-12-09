@@ -1,0 +1,17 @@
+# Credits
+
+kin-evolve was built after studying these projects (see `research/COMPARISON.md`).
+**No source files were copied verbatim** — all code was written fresh for kin-evolve, so no third-party license headers are carried. Ideas and designs taken are listed below with each project's license.
+
+| Project | License | What we took (ideas / design) |
+|---|---|---|
+| [ReflexioAI/claude-smart](https://github.com/ReflexioAI/claude-smart) | Apache-2.0 | Preference vs skill split; inject learnings at SessionStart; usage citation → skill-use counter |
+| [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) (self-improving-agent) | MIT | Promotion ladder (memory → rule → skill), `.claude/rules/` path-scoped format, rule/skill templates, PostToolUse error capture |
+| [netresearch/claude-coach-plugin](https://github.com/netresearch/claude-coach-plugin) | MIT (code) / CC-BY-SA-4.0 (content) | Friction signal categories (negation, prior-instruction, tone, repetition), fingerprint dedupe, approve/reject/edit flow, scope heuristic. Regexes were rewritten from scratch; no CC-BY-SA text reused. Their retirement note inspired the hybrid regex-capture + LLM-judge design. |
+| [yiidtw/claude-self-improve](https://github.com/yiidtw/claude-self-improve) | MIT | PostToolUseFailure capture, Stop-hook nudge pattern, digest/"propose N" review format |
+| [C0ntr0lledCha0s/claude-code-plugin-automations](https://github.com/C0ntr0lledCha0s/claude-code-plugin-automations) (self-improvement) | MIT | Self-critic agent with per-dimension numeric rubric; metrics view |
+| [UniM0cha/self-improving-skills](https://github.com/UniM0cha/self-improving-skills) | MIT | Snapshot before every mutation, keep-N prune that protects the restore source, undo-is-undoable, skill lifecycle (active/stale/archived), backup before skill edit |
+| [Hainrixz/aprende-skill](https://github.com/Hainrixz/aprende-skill) | MIT | Lesson categories + yes/no/edit confirmation UX |
+| [robinslange/learning-loop](https://github.com/robinslange/learning-loop) | Apache-2.0 | Duplicate/quality gate before writing a learning |
+
+Thanks to all the authors.

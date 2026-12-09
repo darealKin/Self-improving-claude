@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""kin-evolve core: storage, friction detection, proposals, snapshots.
+
+Pure Python 3 stdlib so hooks start fast and need no install.
+
+Ideas credited (rewritten, not copied) in CREDITS.md:
+- friction signal categories: netresearch/claude-coach-plugin, Hainrixz/aprende-skill
+- snapshot/rollback that is itself undoable: UniM0cha/self-improving-skills
+- promotion ladder memory -> rule -> skill: alirezarezvani/claude-skills
+"""
+from __future__ import annotations
+
+import difflib
+import hashlib
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+VERSION = "1.0.0"
+MAX_SNAPSHOTS = 50
+
+# ---------------------------------------------------------------- storage
+
+
+def global_home() -> Path:
+    env = os.environ.get("KIN_EVOLVE_HOME")
+    return Path(env) if env else Path.home() / ".claude" / "kin-evolve"
+
+
+def project_home(cwd: str | None) -> Path | None:
+    """Per-project store. None when cwd is missing or is the home dir."""
+    if not cwd:
+        return None
+    p = Path(cwd).resolve()
+    if p == Path.home().resolve() or p == Path("/"):
+        return None
+    return p / ".claude" / "kin-evolve"
+
+
+def store_for(scope: str, cwd: str | None) -> Path:
+    if scope == "project":
+        ph = project_home(cwd)
+        if ph:
+            return ph
+    return global_home()
+
+
+def append_jsonl(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line:
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out
+
+
+def load_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def save_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def now() -> float:
+    return time.time()
+
+
+def stamp() -> str:
+    return time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + f"-{int(time.time_ns() % 1_000_000):06d}"
+
+
+# ---------------------------------------------------------------- detection
+
+# Each: (category, weight, regex). Weight sums to a score; >= 2 = friction.
+CORRECTION_PATTERNS = [
+    ("negation", 2, r"^\s*(no+|nope|nah|wrong|stop)\b"),
+    ("negation", 2, r"\b(that'?s|thats|this is|it'?s|its) (not right|wrong|incorrect|not what)\b"),
+    ("negation", 1, r"\b(not that|incorrect|wrong)\b"),
+    ("prior_instruction", 2, r"\b(i (said|told you|asked|already said)|you didn'?t|u didn'?t|i meant)\b"),
+    ("questioning", 1, r"\b(why (did|would) (you|u)|you should have|u should have|what are (you|u) doing)\b"),
+    ("explicit_fix", 2, r"\b(undo (that|it)|revert( that| it)?|fix (that|it)|roll ?back)\b"),
+    ("repetition", 2, r"\b(again|for the last time|how many times|still (not|doesn'?t|broken|wrong))\b"),
+    ("frustration", 1, r"\b(seriously|come on|bruh|bro+|wtf|ugh|smh)\b"),
+    ("preference", 2, r"\b(always|never|from now on|don'?t ever|do not ever|stop using|i prefer|i want (you|u) to)\b"),
+    ("not_working", 2, r"\b(doesn'?t work|dont work|not working|broke|still broken|it errors?|error again)\b"),
+]
+_COMPILED = [(c, w, re.compile(p, re.I)) for c, w, p in CORRECTION_PATTERNS]
+_CAPS = re.compile(r"\b[A-Z]{3,}\b")
+_PUNCT = re.compile(r"[!?]{2,}")
+_CAPS_OK = {"API", "URL", "JSON", "HTTP", "HTTPS", "UI", "CSS", "HTML", "SQL", "PR", "CLI",
+            "MCP", "GUI", "NPC", "ID", "IDS", "OK", "LUA", "LUAU", "UTF", "XML", "OBJ", "TODO"}
+
+ROBLOX_RE = re.compile(
+    r"\b(roblox|luau|rbxm?x?|datastore(service)?|remote ?(event|function)|screengui|"
+    r"replicatedstorage|serverscriptservice|starterplayer|starterGui|humanoid|"
+    r"localscript|modulescript|workspace|playergui|tweenservice|studio)\b", re.I)
+
+
+def detect_friction(text: str) -> dict | None:
+    """Return {score, categories, roblox} if the prompt looks like a correction."""
+    if not text or len(text) > 4000:
+        text = (text or "")[:4000]
+    score = 0
+    cats: list[str] = []
+    for cat, weight, rx in _COMPILED:
+        if rx.search(text):
+            score += weight
+            if cat not in cats:
+                cats.append(cat)
+    caps = [w for w in _CAPS.findall(text) if w not in _CAPS_OK]
+    if caps:
+        score += 1
+        cats.append("caps")
+    if _PUNCT.search(text):
+        score += 1
+        cats.append("punctuation")
+    if score < 2:
+        return None
+    return {"score": score, "categories": cats, "roblox": bool(ROBLOX_RE.search(text))}
+
+
+def is_roblox(text: str) -> bool:
+    return bool(ROBLOX_RE.search(text or ""))
+
+
+def fingerprint(text: str) -> str:
+    """Stable id for 'the same' error: strip numbers, paths, quotes."""
+    t = (text or "").lower()
+    t = re.sub(r"(/[\w.\-]+)+", "<path>", t)
+    t = re.sub(r"0x[0-9a-f]+|\d+", "<n>", t)
+    t = re.sub(r"(['\"]).*?\1", "<s>", t)
+    t = re.sub(r"\s+", " ", t).strip()[:300]
+    return hashlib.sha1(t.encode()).hexdigest()[:12]
+
+
+# ---------------------------------------------------------------- events
+
+
+def events_path(cwd: str | None) -> Path:
+    return store_for("project", cwd) / "events.jsonl"
+
+
+def log_event(cwd: str | None, kind: str, **data) -> dict:
+    rec = {"ts": now(), "kind": kind, **data}
+    append_jsonl(events_path(cwd), rec)
+    return rec
+
+
+def pending_events(cwd: str | None) -> list[dict]:
+    store = store_for("project", cwd)
+    state = load_json(store / "state.json", {})
+    since = state.get("last_learn_ts", 0)
+    return [e for e in read_jsonl(store / "events.jsonl") if e.get("ts", 0) > since]
+
+
+def mark_learned(cwd: str | None) -> None:
+    store = store_for("project", cwd)
+    state = load_json(store / "state.json", {})
+    state["last_learn_ts"] = now()
+    save_json(store / "state.json", state)
+
+
+# ---------------------------------------------------------------- proposals
+
+
+def proposals_path() -> Path:
+    # One queue in the global store; each proposal carries its absolute target.
+    return global_home() / "proposals.json"
+
+
+def add_proposal(target: str, content: str, kind: str, scope: str, reason: str,
+                 mode: str = "write") -> dict:
+    """mode: write (replace file) | append (add to end of file)."""
+    if kind not in {"preference", "rule", "skill", "claude_md", "critic"}:
+        raise ValueError(f"bad kind {kind}")
+    if mode not in {"write", "append"}:
+        raise ValueError(f"bad mode {mode}")
+    props = load_json(proposals_path(), [])
+    pid = hashlib.sha1(f"{target}{content}{now()}".encode()).hexdigest()[:8]
+    rec = {"id": pid, "target": str(Path(target).expanduser().resolve()), "content": content,
+           "kind": kind, "scope": scope, "reason": reason, "mode": mode,
+           "status": "pending", "created": now()}
+    props.append(rec)
+    save_json(proposals_path(), props)
+    return rec
+
+
+def list_proposals(status: str | None = "pending") -> list[dict]:
+    props = load_json(proposals_path(), [])
+    return [p for p in props if status is None or p["status"] == status]
+
+
+def _new_text(p: dict) -> str:
+    target = Path(p["target"])
+    old = target.read_text(encoding="utf-8") if target.exists() else ""
+    if p["mode"] == "append":
+        sep = "" if not old or old.endswith("\n") else "\n"
+        return old + sep + p["content"].rstrip("\n") + "\n"
+    return p["content"] if p["content"].endswith("\n") else p["content"] + "\n"
+
+
+def proposal_diff(p: dict) -> str:
+    target = Path(p["target"])
+    old = target.read_text(encoding="utf-8") if target.exists() else ""
+    return "".join(difflib.unified_diff(
+        old.splitlines(True), _new_text(p).splitlines(True),
+        fromfile=f"a/{target.name}" if old else "/dev/null", tofile=f"b/{target.name}"))
+
+
+def _set_status(pid: str, status: str, **extra) -> dict:
+    props = load_json(proposals_path(), [])
+    for p in props:
+        if p["id"] == pid:
+            p["status"] = status
+            p.update(extra)
+            save_json(proposals_path(), props)
+            return p
+    raise KeyError(pid)
+
+
+def apply_proposal(pid: str) -> dict:
+    """Snapshot target, write it, record in ledger. Only call after user said yes."""
+    p = next((x for x in list_proposals("pending") if x["id"] == pid), None)
+    if not p:
+        raise KeyError(f"no pending proposal {pid}")
+    snap = snapshot([p["target"]], label=f"apply {pid} ({p['kind']})")
+    target = Path(p["target"])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(_new_text(p), encoding="utf-8")
+    append_jsonl(global_home() / "ledger.jsonl",
+                 {"ts": now(), "action": "apply", "id": pid, "target": p["target"],
+                  "kind": p["kind"], "snapshot": snap})
+    if p["kind"] == "skill":
+        register_skill(target)
+    return _set_status(pid, "applied", snapshot=snap, applied=now())
+
+
+def reject_proposal(pid: str, why: str = "") -> dict:
+    append_jsonl(global_home() / "ledger.jsonl",
+                 {"ts": now(), "action": "reject", "id": pid, "why": why})
+    return _set_status(pid, "rejected", why=why)
+
+
+# ---------------------------------------------------------------- snapshots
+
+
+def snapshots_dir() -> Path:
+    return global_home() / "snapshots"
+
+
+def snapshot(paths: list[str], label: str = "", protect: set[str] | None = None) -> str:
+    """Save current content (or absence) of each path. Returns snapshot id."""
+    sid = stamp()
+    d = snapshots_dir() / sid
+    d.mkdir(parents=True, exist_ok=True)
+    files = []
+    for i, raw in enumerate(paths):
+        path = Path(raw).expanduser().resolve()
+        entry = {"path": str(path), "existed": path.is_file()}
+        if path.is_file():
+            blob = f"{i}.blob"
+            (d / blob).write_bytes(path.read_bytes())
+            entry["blob"] = blob
+        files.append(entry)
+    save_json(d / "manifest.json", {"id": sid, "ts": now(), "label": label, "files": files})
+    _prune((protect or set()) | {sid})
+    return sid
+
+
+def list_snapshots() -> list[dict]:
+    d = snapshots_dir()
+    if not d.exists():
+        return []
+    out = [load_json(m, {}) for m in sorted(d.glob("*/manifest.json"))]
+    return [m for m in out if m]
+
+
+def _prune(protect: set[str]) -> None:
+    snaps = list_snapshots()
+    extra = len(snaps) - MAX_SNAPSHOTS
+    for m in snaps:
+        if extra <= 0:
+            break
+        if m["id"] in protect:
+            continue
+        d = snapshots_dir() / m["id"]
+        for f in d.iterdir():
+            f.unlink()
+        d.rmdir()
+        extra -= 1
+
+
+def undo(sid: str | None = None) -> dict:
+    """Restore snapshot (default: newest). The restore itself is snapshotted first."""
+    snaps = list_snapshots()
+    if not snaps:
+        raise LookupError("no snapshots")
+    m = next((s for s in snaps if s["id"] == sid), None) if sid else snaps[-1]
+    if not m:
+        raise LookupError(f"no snapshot {sid}")
+    before = snapshot([f["path"] for f in m["files"]], label=f"before undo of {m['id']}",
+                      protect={m["id"]})
+    d = snapshots_dir() / m["id"]
+    for f in m["files"]:
+        path = Path(f["path"])
+        if f["existed"]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((d / f["blob"]).read_bytes())
+        elif path.exists():
+            path.unlink()
+    append_jsonl(global_home() / "ledger.jsonl",
+                 {"ts": now(), "action": "undo", "snapshot": m["id"], "redo_snapshot": before})
+    return {"restored": m["id"], "label": m.get("label", ""), "redo_snapshot": before,
+            "files": [f["path"] for f in m["files"]]}
+
+
+# ---------------------------------------------------------------- skills / usage
+
+
+def skills_registry() -> Path:
+    return global_home() / "skills.json"
+
+
+def register_skill(path: Path) -> None:
+    reg = load_json(skills_registry(), {})
+    key = str(path.resolve())
+    reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
+                         "state": "active"})
+    save_json(skills_registry(), reg)
+
+
+def record_skill_use(path: str, helped: bool | None = None) -> None:
+    reg = load_json(skills_registry(), {})
+    key = str(Path(path).resolve())
+    r = reg.setdefault(key, {"created": now(), "uses": 0, "helped": 0, "last_used": None,
+                             "state": "active"})
+    r["uses"] += 1
+    r["last_used"] = now()
+    if helped:
+        r["helped"] += 1
+    save_json(skills_registry(), reg)
+
+
+def skill_scores(stale_days: int = 30) -> list[dict]:
+    """score = helped/uses (Laplace-smoothed) with recency decay; flags stale."""
+    reg = load_json(skills_registry(), {})
+    out = []
+    t = now()
+    for path, r in reg.items():
+        last = r.get("last_used") or r.get("created", t)
+        age_days = (t - last) / 86400
+        rate = (r.get("helped", 0) + 1) / (r.get("uses", 0) + 2)
+        decay = 0.5 ** (age_days / stale_days)
+        out.append({"path": path, "uses": r.get("uses", 0), "helped": r.get("helped", 0),
+                    "score": round(rate * decay * 100), "age_days": round(age_days, 1),
+                    "stale": age_days > stale_days, "state": r.get("state", "active"),
+                    "exists": Path(path).exists()})
+    return sorted(out, key=lambda x: -x["score"])
+
+
+def set_skill_state(path: str, state: str) -> None:
+    reg = load_json(skills_registry(), {})
+    key = str(Path(path).resolve())
+    if key in reg:
+        reg[key]["state"] = state
+        save_json(skills_registry(), reg)
+
+
+# ---------------------------------------------------------------- stats
+
+
+def stats(cwd: str | None, days: int = 7) -> dict:
+    t = now() - days * 86400
+    ev = [e for e in read_jsonl(events_path(cwd)) if e.get("ts", 0) >= t]
+    if project_home(cwd):
+        ev += [e for e in read_jsonl(global_home() / "events.jsonl") if e.get("ts", 0) >= t]
+    by_kind: dict[str, int] = {}
+    fps: dict[str, int] = {}
+    for e in ev:
+        by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + 1
+        if e.get("fingerprint"):
+            fps[e["fingerprint"]] = fps.get(e["fingerprint"], 0) + 1
+    props = load_json(proposals_path(), [])
+    recent = [p for p in props if p.get("created", 0) >= t]
+    ledger = [l for l in read_jsonl(global_home() / "ledger.jsonl") if l.get("ts", 0) >= t]
+    return {
+        "days": days,
+        "events": by_kind,
+        "roblox_events": sum(1 for e in ev if e.get("roblox")),
+        "repeated_errors": sum(1 for v in fps.values() if v > 1),
+        "proposals": {s: sum(1 for p in recent if p["status"] == s)
+                      for s in ("pending", "applied", "rejected")},
+        "undos": sum(1 for l in ledger if l["action"] == "undo"),
+        "pending_total": len([p for p in props if p["status"] == "pending"]),
+        "skills": len(load_json(skills_registry(), {})),
+        "snapshots": len(list_snapshots()),
+        "critic": [e for e in read_jsonl(global_home() / "critic.jsonl") if e.get("ts", 0) >= t],
+    }

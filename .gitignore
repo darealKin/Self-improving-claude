@@ -1,2 +1,4 @@
 # cloned third-party repos (study only)
 research/*/
+__pycache__/
+.pytest_cache/
