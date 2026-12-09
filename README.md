@@ -60,6 +60,7 @@ Needs Python 3.8+ (`python3`, `python` or `py` all work). On Windows, also Git f
 | `/evolve:critic [task]` | Grade the last task and log lessons |
 | `/evolve:next [days]` | Self-reflection: what to improve next, with the risks |
 | `/evolve:backfill [days] [here]` | Import friction from chats **before** install (safe to re-run) |
+| `/evolve:dashboard [days]` | Visual dashboard (local HTML, light/dark): friction per day, kinds, skill scores, critic avg |
 | `/evolve:stats [days]` | Counts, domains, top skills, critic average |
 | `/evolve:digest [days]` | Weekly digest. Schedule it with `/loop 7d /evolve:digest` |
 | `/evolve:status` | Paths + pending counts |
@@ -121,7 +122,7 @@ Improve the detector: add real messages (label `friction` true/false) to `tests/
 
 
 ```bash
-python3 -m pytest -q tests      # 78 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 80 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
