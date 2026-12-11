@@ -11,6 +11,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.13"]
+        exclude:
+          # GitHub's macOS arm64 runners are short on capacity: this job kept
+          # getting cancelled with "not acquired by Runner". 3.10 is still
+          # tested on Linux + Windows, and macOS still runs on 3.13.
+          - os: macos-latest
+            python: "3.10"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

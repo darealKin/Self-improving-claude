@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PY_SH = ROOT / "scripts" / "py.sh"
 SH = shutil.which("sh")
 pytestmark = pytest.mark.skipif(not SH, reason="needs sh")
+# CI runners (esp. Windows/macOS) start Python much slower than a dev machine
+SPEED_LIMIT = 3.0 if os.environ.get("CI") else 1.0
 
 
 def fake_path(tmp_path, names):
@@ -56,7 +58,7 @@ def test_cli_through_launcher(iso):
 def test_launcher_fast(iso):
     t = time.perf_counter()
     run(os.environ["PATH"], "hook.py", "stop", payload=json.dumps({"cwd": str(iso["proj"])}))
-    assert time.perf_counter() - t < 1.0
+    assert time.perf_counter() - t < SPEED_LIMIT
 
 
 def test_hooks_json_uses_launcher():
@@ -77,13 +79,13 @@ def test_skill_filter_skips_normal_reads(iso, tmp_path):
         (fake / name).write_text(f'#!/bin/sh\ntouch "{marker.as_posix()}"\n')
         (fake / name).chmod(0o755)
     env = {**os.environ, "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}"}
-    p = subprocess.run([SH, str(f)], input=normal, text=True, capture_output=True, env=env)
+    p = subprocess.run([SH, str(f)], input=normal, text=True, capture_output=True, env=env, timeout=10)
     assert p.returncode == 0 and not marker.exists()
     sk = iso["proj"] / ".claude/skills/a/SKILL.md"
     sk.parent.mkdir(parents=True)
     sk.write_text("x")
     subprocess.run([SH, str(f)], input=json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(sk)},
-                   "cwd": str(iso["proj"]), "session_id": "s"}), text=True, capture_output=True)
+                   "cwd": str(iso["proj"]), "session_id": "s"}), text=True, capture_output=True, timeout=10)
     import evolve_core as core
     assert str(sk.resolve()) in core.load_json(core.skills_registry(), {})
 
