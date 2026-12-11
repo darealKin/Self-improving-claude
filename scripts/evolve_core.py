@@ -309,9 +309,26 @@ def scrub(text):
     return text
 
 
+_LAST_TS = 0.0
+
+
+def event_ts() -> float:
+    """now(), but never the same twice in one process.
+
+    An event's ts is its id (label_events looks events up by it). Windows' clock
+    can return the same time.time() for two calls in a row, which made two
+    events share one id."""
+    global _LAST_TS
+    t = now()
+    if t <= _LAST_TS:
+        t = _LAST_TS + 1e-6
+    _LAST_TS = t
+    return t
+
+
 def log_event(cwd: str | None, kind: str, **data) -> dict:
     data = {k: scrub(v) for k, v in data.items()}
-    rec = {"ts": now(), "kind": kind, **data}
+    rec = {"ts": event_ts(), "kind": kind, **data}
     path = events_path(cwd)
     append_jsonl(path, rec)
     gi = path.parent / ".gitignore"

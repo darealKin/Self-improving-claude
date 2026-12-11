@@ -198,6 +198,16 @@ def test_label_flywheel(iso):
     assert core.insights(cwd)["detector_on_your_messages"]["precision"] == 0.5
 
 
+def test_events_in_same_clock_tick_get_distinct_ts(iso, monkeypatch):
+    # Windows' clock can return the same time.time() twice in a row
+    monkeypatch.setattr(core, "now", lambda: 1_800_000_000.5)
+    cwd = str(iso["proj"])
+    a = core.log_event(cwd, "correction", text="no thats wrong")
+    b = core.log_event(cwd, "correction", text="no worries lol")
+    assert str(a["ts"]) != str(b["ts"])
+    assert core.label_events(cwd, {str(a["ts"]): True, str(b["ts"]): False}) == 2
+
+
 def test_scrub_secrets_and_email(iso):
     t = "my key sk-ant-" + "a" * 30 + " mail me@x.com password: hunter2hunter ok"
     out = core.scrub(t)

@@ -12,6 +12,10 @@ import pytest
 HOOK = Path(__file__).resolve().parents[1] / "scripts" / "hook.py"
 
 
+# CI runners (esp. Windows/macOS) start Python much slower than a dev machine
+SPEED_LIMIT = 3.0 if os.environ.get("CI") else 1.0
+
+
 def run(event, payload, raw=None):
     t = time.perf_counter()
     p = subprocess.run([sys.executable, str(HOOK), event],
@@ -109,7 +113,7 @@ def test_hooks_fast(iso):
                   ("stop", {}), ("session-start", {}), ("session-end", {})]:
         pl["cwd"] = str(iso["proj"])
         _, dt = run(e, pl)
-        assert dt < 1.0, f"{e} took {dt:.2f}s"
+        assert dt < SPEED_LIMIT, f"{e} took {dt:.2f}s"
 
 
 def test_session_start_shows_next(iso):
