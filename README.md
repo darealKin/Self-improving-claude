@@ -121,13 +121,13 @@ Improve the detector: add real messages (label `friction` true/false) to `tests/
 **Releasing an update** (this is what users get notified about):
 1. `python3 scripts/bump.py X.Y.Z`. This sets the version everywhere (manifests, description tags, badge, GitHub About if `gh` is logged in) and adds a CHANGELOG stub.
 2. Write the `- ` bullets under `## [X.Y.Z]` in `CHANGELOG.md`. Users see these as "What's new".
-3. Merge to `main`. A GitHub Release `vX.Y.Z` is created automatically, and users are notified within a day.
+3. Merge to `main`. Once the `test` workflow passes on that commit, a GitHub Release `vX.Y.Z` is created automatically and users are notified within a day. If tests fail, nothing is released until a later push to `main` passes.
 
 `python3 scripts/bump.py --check` (also run in CI) fails if any version is out of sync.
 
 
 ```bash
-python3 -m pytest -q tests      # 85 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
+python3 -m pytest -q tests      # 113 tests (+ real Claude Code e2e with SELF_EVOLVE_E2E=1), incl. "<1 s per hook"
 claude plugin validate .
 claude plugin validate plugins/evolve-gamedev
 ```
