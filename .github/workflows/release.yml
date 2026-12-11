@@ -1,21 +1,35 @@
 name: release
+# A release only goes out after the "test" workflow has passed on main, so users
+# (who are told about new versions within a day) never get a version whose tests failed.
+# If VERSION was bumped but tests failed, the release waits for the next push to main
+# whose tests pass, and is made from that commit.
 on:
-  push:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
     branches: [main]
-    paths: [VERSION]
 permissions:
   contents: write
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the exact commit the tests passed on, not whatever main is now
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Create GitHub release for the new version
         env:
           GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           V=$(tr -d '[:space:]' < VERSION)
           if gh release view "v$V" >/dev/null 2>&1; then echo "v$V exists"; exit 0; fi
           # notes = this version's CHANGELOG section
           awk -v v="$V" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
-          gh release create "v$V" --title "self-evolve v$V" --notes-file notes.md --target "$GITHUB_SHA"
+          # users see these notes as "What's new": never ship an empty or stub section
+          if ! grep -q '^- ' notes.md || grep -q '(describe the update for users)' notes.md; then
+            echo "CHANGELOG section for $V is empty or still the bump.py stub: write the bullets first"; exit 1
+          fi
+          gh release create "v$V" --title "self-evolve v$V" --notes-file notes.md --target "$SHA"
